@@ -9,6 +9,13 @@ description: "Find a website's real origin IP behind any CDN. Given a target dom
 
 用户输入目标域名即启动：`example.com` 或 `sub.example.com`。兼容任何支持 SKILL.md 的 agent（Claude Code / Devin / Cursor / 其他）。
 
+**输入预处理**（先把用户输入归一化成 `<target>` / `<root_domain>`）：
+
+- 输入是 URL（`https://example.com/path?x=1`）→ 取 hostname 作为 `<target>`
+- 输入是裸 IP → 没有域名可查，直接跳验证阶段做 IP 画像（ASN/PTR/反查）
+- 输入是 `www.example.com` → `<target>` 保留原样，`<root_domain>` = `example.com`
+- `<root_domain>` = eTLD+1 可注册域：一般取最后两段；遇到 `co.uk` / `com.cn` / `com.tw` / `co.jp` 等公共后缀取最后三段（不确定时查 Public Suffix List）
+
 **变量约定**（下文所有命令中的占位符）：
 
 | 占位符 | 含义 |
@@ -57,6 +64,14 @@ export VIRUSTOTAL_KEY=""
 ---
 
 ## 跨平台适配规则
+
+**工具预检**（开始前跑一次，后面按结果选命令）：
+
+```bash
+for t in nslookup dig host whois curl openssl python3 python mmh3; do
+  command -v $t >/dev/null 2>&1 && echo "[+] $t" || echo "[-] $t"
+done
+```
 
 开始执行前先检测当前平台：
 
@@ -141,14 +156,20 @@ nslookup -type=AAAA <root_domain>
 **并行查询以下平台**：
 
 ```
-Fetch: https://ipchaxun.com/<target>/
+# Fetch: https://ipchaxun.com/<target>/
   → prompt: "提取所有历史 IP 地址及日期范围，重点关注最早的记录"
 
-Fetch: https://ipchaxun.com/<root_domain>/
+# Fetch: https://ipchaxun.com/<root_domain>/
   → prompt: "提取所有历史 IP 地址及日期范围，重点关注最早的记录"
 
-Fetch: https://site.ip138.com/<root_domain>/
+# Fetch: https://site.ip138.com/<root_domain>/
   → prompt: "提取所有绑定过的域名和 IP 地址及日期"
+
+# Fetch: https://viewdns.info/iphistory/?domain=<root_domain>
+  → prompt: "提取 IP history 表中的所有历史 IP 和日期"
+
+# Fetch: https://rapiddns.io/subdomain/<root_domain>
+  → prompt: "提取子域名及其 A 记录 IP，标注非 CDN 的 IP"
 ```
 
 **关键分析**：
@@ -257,16 +278,22 @@ echo | openssl s_client -connect <target>:443 -servername <target> 2>/dev/null |
 ### P1-2：证书透明度日志
 
 ```bash
-curl -s "https://crt.sh/?q=<root_domain>&output=json" 2>/dev/null | \
+# crt.sh 显式 % 通配子域名；超时/失败时改用 certspotter API
+curl -s -m 15 "https://crt.sh/?q=%25.<root_domain>&output=json" \
+  -o /tmp/ct.json 2>/dev/null || \
+curl -s -m 15 "https://api.certspotter.com/v1/issuances?domain=<root_domain>&include_subdomains=true&expand=dns_names" \
+  -o /tmp/ct.json 2>/dev/null
+cat /tmp/ct.json 2>/dev/null | \
   python3 -c "
 import sys,json
 try:
     data=json.load(sys.stdin)
     seen=set()
     for e in data:
-        nv=e.get('name_value','')
-        for name in nv.split('\n'):
-            name=name.strip().lower()
+        # crt.sh 用 name_value（换行分隔），certspotter 用 dns_names（数组）
+        names=e.get('name_value','').split('\n') if 'name_value' in e else e.get('dns_names',[])
+        for name in names:
+            name=name.strip().lower().lstrip('*.')
             if name and name not in seen:
                 seen.add(name)
                 print(name)
@@ -285,6 +312,20 @@ except: pass
 ### P1-3：高优先级子域名枚举
 
 ```bash
+# 解析器选择：优先系统默认 DNS，其次公共 DNS
+# （国内网络 8.8.8.8 不可达，备用 223.5.5.5 阿里 / 114.114.114.114 / 1.1.1.1）
+RESOLVER=""   # 空 = 用系统默认解析器
+for r in 223.5.5.5 114.114.114.114 1.1.1.1 8.8.8.8; do
+  nslookup -timeout=2 -retry=1 "www.baidu.com" "$r" >/dev/null 2>&1 && RESOLVER="$r" && break
+done
+echo "using resolver: ${RESOLVER:-system-default}"
+
+# 通配符检测：随机子域名能解析 = *.domain 通配，枚举无意义
+RAND_SUB="nonexistent-$RANDOM$RANDOM.<root_domain>"
+if nslookup "$RAND_SUB" $RESOLVER 2>&1 | grep -q "Address.*[0-9]"; then
+  echo "WILDCARD DNS detected - skip enumeration"
+fi
+
 # 这些子域名最可能直接暴露源站 IP
 for sub in mail mx smtp pop imap webmail \
            ftp sftp ssh vpn \
@@ -300,7 +341,7 @@ for sub in mail mx smtp pop imap webmail \
            m wap h5 app \
            pay cdn static img; do
   full="$sub.<root_domain>"
-  result=$(nslookup "$full" 8.8.8.8 2>&1)
+  result=$(nslookup "$full" $RESOLVER 2>&1)
 
   # 判断是否绕过了 CDN
   if echo "$result" | grep -q "Address" && \
@@ -432,10 +473,10 @@ curl -s "https://www.virustotal.com/api/v3/domains/<root_domain>/resolutions" \
 #### 无 Key 时替代方案
 
 ```
-Search: site:shodan.io "<root_domain>"
-Search: site:search.censys.io "<root_domain>"
-Search: fofa.info "<root_domain>" cert
-Fetch: https://www.shodan.io/search?query=ssl.cert.subject.CN%3A<root_domain>
+# Search: site:shodan.io "<root_domain>"
+# Search: site:search.censys.io "<root_domain>"
+# Search: fofa.info "<root_domain>" cert
+# Fetch: https://www.shodan.io/search?query=ssl.cert.subject.CN%3A<root_domain>
 ```
 
 ### P2-2：Favicon Hash 计算
@@ -482,10 +523,10 @@ done
 对每个候选 IP：
 
 ```
-Fetch: https://ipchaxun.com/<candidate_ip>/
+# Fetch: https://ipchaxun.com/<candidate_ip>/
   → prompt: "提取该IP的归属地、运营商、以及绑定过的所有域名列表"
 
-Fetch: https://site.ip138.com/<candidate_ip>/
+# Fetch: https://site.ip138.com/<candidate_ip>/
   → prompt: "提取该IP绑定过的所有域名及时间"
 ```
 
@@ -591,7 +632,7 @@ curl -s "<js_url>" | grep -oE '(https?://[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+|api[._-]
 ### P3-3：Web Archive
 
 ```
-Fetch: https://web.archive.org/web/2024*/https://<target>
+# Fetch: https://web.archive.org/web/2024*/https://<target>
 → 查找 CDN 接入前的历史快照，提取其中的绝对 URL
 ```
 
@@ -613,9 +654,9 @@ dig <root_domain> NSEC +short
 ### P3-6：同组织域名关联
 
 ```
-Search: "<registrant_email>" 域名注册
-Search: "<registrant_org>" 域名 备案
-Search: site:whois "<registrant_name>"
+# Search: "<registrant_email>" 域名注册
+# Search: "<registrant_org>" 域名 备案
+# Search: site:whois "<registrant_name>"
 ```
 
 找到同一注册人/组织的其他域名 → 查这些域名的 A 记录 → 可能共用源站。
@@ -696,6 +737,16 @@ EDNS → 空间搜索交叉验证）。
 # 查 IP 归属 ASN / 组织
 curl -s "https://ipinfo.io/<candidate_ip>/json" | grep -E '"(org|asn|hostname)"'
 # 或：whois -h whois.cymru.com " -v <candidate_ip>"
+
+# Cloudflare 目标专用：官方 IP 段精确匹配（比 ASN 更准）
+curl -s https://www.cloudflare.com/ips-v4 | python3 -c "
+import sys,ipaddress
+cidr=[l.strip() for l in sys.stdin if l.strip()]
+try:
+    ip=ipaddress.ip_address('<candidate_ip>')
+    print('IN CLOUDFLARE RANGE - exclude' if any(ip in ipaddress.ip_network(c) for c in cidr) else 'not a CF edge')
+except Exception as e: print('check failed:', e)
+"
 ```
 
 常见 CDN ASN 速查：
@@ -779,8 +830,16 @@ curl -s -m 5 -k --resolve <target>:443:$CANDIDATE https://<target>/favicon.ico -
 
 ### V-3：IP 归属与域名反查
 
+```bash
+# PTR 反查 - CDN 边缘通常有厂商命名的 PTR，源站常是 IDC/ISP 或自有命名
+nslookup <candidate_ip> 2>&1 | grep -i "name ="
+# dig -x <candidate_ip> +short（Linux/macOS）
+# 结果含 cloudflare/akamai/fastly/cdn 等厂商名 → CDN 节点，排除
+# 结果含 IDC/ISP/自有域名（如 web1.<root_domain>）→ 源站特征
 ```
-Fetch: https://ipchaxun.com/<candidate_ip>/
+
+```
+# Fetch: https://ipchaxun.com/<candidate_ip>/
   → 确认归属地、运营商
   → 确认是否有目标域名的绑定记录
 ```

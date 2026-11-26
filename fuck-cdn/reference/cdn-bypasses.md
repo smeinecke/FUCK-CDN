@@ -17,8 +17,8 @@ for sub in ftp mail direct direct-connect origin ssh dev; do
 done
 
 # 2. CrimeFlare / CloudFlair 数据库
-Search: "<root_domain>" site:crimeflare.org
-Search: "<root_domain>" cloudflare bypass real IP
+# Search: "<root_domain>" site:crimeflare.org
+# Search: "<root_domain>" cloudflare bypass real IP
 
 # 3. direct-connect 子域名
 curl -sI "https://direct.<root_domain>"
@@ -219,8 +219,8 @@ curl -s "https://ipinfo.io/<cdn_node_ip>/json" | grep -E "(org|asn)"
 # ASN 名称通常直接包含 CDN 厂商名（如 AS13335=Cloudflare, AS16509=AWS）
 
 # 4. 在线 CDN 检测服务
-Search: "<target>" CDN detection
-Fetch: https://check-host.net/check-dns?host=<target>
+# Search: "<target>" CDN detection
+# Fetch: https://check-host.net/check-dns?host=<target>
 ```
 
 **第二步：通用绕过方法（适用于任何 CDN）**
@@ -268,15 +268,15 @@ curl -sI https://<target>   # HTTPS 走 CDN
 # 以下查询对任何 CDN 都有效：
 
 # Shodan: 按 SSL 证书搜索
-Fetch: https://api.shodan.io/shodan/host/search?key=${SHODAN_API_KEY}&query=ssl.cert.serial:<cert_serial>
+# Fetch: https://api.shodan.io/shodan/host/search?key=${SHODAN_API_KEY}&query=ssl.cert.serial:<cert_serial>
 
 # FOFA: 按 favicon hash 搜索
 # 先计算 favicon 的 mmh3 hash，再搜索
-Fetch: https://<target>/favicon.ico  # 获取 favicon
+# Fetch: https://<target>/favicon.ico  # 获取 favicon
 # python3 -c "import mmh3,codecs; print(mmh3.hash(codecs.lookup('base64').encode(open('/tmp/fav.ico','rb').read())[0]))"
 
 # Censys: 按证书指纹搜索
-Fetch: https://search.censys.io/api/v2/hosts/search?q=services.tls.certificates.leaf_data.fingerprint_sha256:<sha256>&per_page=25
+# Fetch: https://search.censys.io/api/v2/hosts/search?q=services.tls.certificates.leaf_data.fingerprint_sha256:<sha256>&per_page=25
 
 # 这些搜索返回的 IP 中排除 CDN ASN 后就是候选源站
 ```

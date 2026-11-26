@@ -8,16 +8,16 @@
 
 ```bash
 # 1. Wayback Machine 历史快照
-Fetch: https://web.archive.org/cdx/search/cdx?url=<target>&output=json&fl=timestamp,original,statuscode,mimetype&collapse=digest&limit=50
+# Fetch: https://web.archive.org/cdx/search/cdx?url=<target>&output=json&fl=timestamp,original,statuscode,mimetype&collapse=digest&limit=50
 
 # 2. 分析历史快照中的资源引用
 #    某些历史快照可能包含源站 IP 的直接引用（JS/CSS/图片 URL）
 #    重点关注最早期的快照——CDN 接入前的状态
-Fetch: https://web.archive.org/web/20240101000000*/<target>
+# Fetch: https://web.archive.org/web/20240101000000*/<target>
 
 # 3. 历史快照中的响应头
 #    Wayback CDX API 存储了历史响应头（部分），可能包含源站 IP
-Fetch: https://web.archive.org/cdx/search/cdx?url=<target>&output=json&fl=timestamp,original,statuscode,digest&filter=statuscode:200&limit=20
+# Fetch: https://web.archive.org/cdx/search/cdx?url=<target>&output=json&fl=timestamp,original,statuscode,digest&filter=statuscode:200&limit=20
 ```
 
 ### P4-2：源码与配置文件深度审计
@@ -64,28 +64,28 @@ curl -s "https://<target>" | grep -oP 'wss?://[^"'"'"'\s<>]+' | sort -u
 
 ```bash
 # 1. DNSDumpster — 被动 DNS 聚合
-Search: site:dnsdumpster.com "<root_domain>"
+# Search: site:dnsdumpster.com "<root_domain>"
 
 # 2. ThreatCrowd — 威胁情报关联
-Fetch: https://www.threatcrowd.org/searchApi/v2/domain/report/?domain=<root_domain>
+# Fetch: https://www.threatcrowd.org/searchApi/v2/domain/report/?domain=<root_domain>
 
 # 3. AlienVault OTX — 开源威胁情报
-Fetch: https://otx.alienvault.com/api/v1/indicators/domain/<root_domain>/passive_dns
+# Fetch: https://otx.alienvault.com/api/v1/indicators/domain/<root_domain>/passive_dns
 
 # 4. RiskIQ / PassiveTotal（Community 版）
-Search: "<root_domain>" site:community.riskiq.com
+# Search: "<root_domain>" site:community.riskiq.com
 
 # 5. BGP Toolkit — ASN 和 IP 段关联
-Search: "<root_domain>" bgp.he.net
+# Search: "<root_domain>" bgp.he.net
 
 # 6. Netcraft — 站点技术栈和历史
-Search: site:netcraft.com "<root_domain>"
+# Search: site:netcraft.com "<root_domain>"
 
 # 7. BuiltWith — 技术栈指纹
-Search: site:builtwith.com "<root_domain>"
+# Search: site:builtwith.com "<root_domain>"
 
 # 8. URLScan.io — 最近扫描记录中可能包含源站连接
-Fetch: https://urlscan.io/api/v1/search/?q=domain:<root_domain>&size=10
+# Fetch: https://urlscan.io/api/v1/search/?q=domain:<root_domain>&size=10
 ```
 
 ### P4-4：云厂商元数据与特征
@@ -164,7 +164,7 @@ curl -sI "https://<target>/.well-known/acme-challenge/test"
 
 # 3. 新增子域名监控
 #    新上线的子域名可能还未接入 CDN
-Fetch: https://crt.sh/?q=%25.<root_domain>&output=json
+# Fetch: https://crt.sh/?q=%25.<root_domain>&output=json
 # 筛选最近 7 天签发的证书中出现的新子域名
 # 逐一 nslookup 检查是否直连
 ```
@@ -174,23 +174,23 @@ Fetch: https://crt.sh/?q=%25.<root_domain>&output=json
 ```bash
 # 1. GitHub / GitLab 代码搜索
 #    搜索目标域名在公开代码仓库中的引用，可能包含源站 IP、配置文件
-Search: site:github.com "<root_domain>" ip OR host OR server OR origin OR backend
-Search: site:github.com "<root_domain>" ".env" OR "config" OR "database_host"
+# Search: site:github.com "<root_domain>" ip OR host OR server OR origin OR backend
+# Search: site:github.com "<root_domain>" ".env" OR "config" OR "database_host"
 
 # 2. Pastebin / 代码分享平台
-Search: site:pastebin.com "<root_domain>"
-Search: site:paste.ee "<root_domain>"
+# Search: site:pastebin.com "<root_domain>"
+# Search: site:paste.ee "<root_domain>"
 
 # 3. 搜索引擎缓存
 #    Google 可能缓存了包含源站 IP 的页面
-Search: "<root_domain>" intext:"server" intext:"nginx" OR intext:"apache" -site:<root_domain>
-Search: "<root_domain>" "real ip" OR "origin ip" OR "源站" OR "真实IP"
+# Search: "<root_domain>" intext:"server" intext:"nginx" OR intext:"apache" -site:<root_domain>
+# Search: "<root_domain>" "real ip" OR "origin ip" OR "源站" OR "真实IP"
 
 # 4. 社交媒体 / 论坛泄露
-Search: "<root_domain>" ip address site:reddit.com OR site:stackoverflow.com OR site:v2ex.com OR site:52pojie.cn
+# Search: "<root_domain>" ip address site:reddit.com OR site:stackoverflow.com OR site:v2ex.com OR site:52pojie.cn
 
 # 5. 安全报告 / 漏洞披露
-Search: "<root_domain>" "HackerOne" OR "bugcrowd" OR "vulnerability" OR "漏洞"
+# Search: "<root_domain>" "HackerOne" OR "bugcrowd" OR "vulnerability" OR "漏洞"
 ```
 
 ### P4-8：网络拓扑推断
@@ -220,8 +220,8 @@ ping -c 3 <target> 2>/dev/null || ping -n 3 <target> 2>/dev/null
 # 1. 某些 CDN 只覆盖特定地区
 #    使用不同地区的 DNS / 代理可能获得不同结果
 #    在线多地点 DNS 查询工具：
-Fetch: https://check-host.net/check-dns?host=<target>
-Fetch: https://www.whatsmydns.net/api/details?server=dns&q=<target>&type=A
+# Fetch: https://check-host.net/check-dns?host=<target>
+# Fetch: https://www.whatsmydns.net/api/details?server=dns&q=<target>&type=A
 
 # 2. IPv4 vs IPv6 差异
 #    某些 CDN 仅覆盖 IPv4，IPv6 直连源站
@@ -229,10 +229,12 @@ nslookup -type=AAAA <target>
 # 如果有 AAAA 记录，curl -6 直连测试
 
 # 3. 境外 DNS 解析可能跳过国内 CDN
-nslookup <target> 8.8.8.8
-nslookup <target> 1.1.1.1
-nslookup <target> 208.67.222.222
-# 对比国内 DNS (114.114.114.114) 结果是否不同
+#    8 个公共解析器对比：境外 4 个 + 境内 4 个
+for r in 8.8.8.8 1.1.1.1 9.9.9.9 208.67.222.222 \
+         114.114.114.114 223.5.5.5 119.29.29.29 180.76.76.76; do
+  echo "=== $r ==="; nslookup <target> $r 2>&1 | tail -4
+done
+# 境内解析器返回不同 IP = 目标做了分地域调度，境外段可能是源站
 ```
 
 ### P4-10：服务端外联回连（功能触发）
