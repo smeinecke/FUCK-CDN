@@ -66,25 +66,19 @@ curl -s "https://<target>" | grep -oP 'wss?://[^"'"'"'\s<>]+' | sort -u
 # 1. DNSDumpster — 被动 DNS 聚合
 # Search: site:dnsdumpster.com "<root_domain>"
 
-# 2. ThreatCrowd — 威胁情报关联
-# Fetch: https://www.threatcrowd.org/searchApi/v2/domain/report/?domain=<root_domain>
-
-# 3. AlienVault OTX — 开源威胁情报
+# 2. AlienVault OTX — 开源威胁情报（替代已关停的 ThreatCrowd）
 # Fetch: https://otx.alienvault.com/api/v1/indicators/domain/<root_domain>/passive_dns
 
-# 4. RiskIQ / PassiveTotal（Community 版）
-# Search: "<root_domain>" site:community.riskiq.com
-
-# 5. BGP Toolkit — ASN 和 IP 段关联
+# 3. BGP Toolkit — ASN 和 IP 段关联
 # Search: "<root_domain>" bgp.he.net
 
-# 6. Netcraft — 站点技术栈和历史
+# 4. Netcraft — 站点技术栈和历史
 # Search: site:netcraft.com "<root_domain>"
 
-# 7. BuiltWith — 技术栈指纹
+# 5. BuiltWith — 技术栈指纹
 # Search: site:builtwith.com "<root_domain>"
 
-# 8. URLScan.io — 最近扫描记录中可能包含源站连接
+# 6. URLScan.io — 最近扫描记录中可能包含源站连接
 # Fetch: https://urlscan.io/api/v1/search/?q=domain:<root_domain>&size=10
 ```
 

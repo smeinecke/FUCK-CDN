@@ -16,8 +16,8 @@ for sub in ftp mail direct direct-connect origin ssh dev; do
   nslookup $sub.<root_domain>   # 非 CF IP 段 / 无 CF CNAME → 可能直连源站
 done
 
-# 2. CrimeFlare / CloudFlair 数据库
-# Search: "<root_domain>" site:crimeflare.org
+# 2. CloudFlair 工具（crimeflare.org 数据库已关停）
+#    github.com/christophetd/CloudFlair - 脚本化比对 Censys 证书命中与 CF IP 段
 # Search: "<root_domain>" cloudflare bypass real IP
 
 # 3. direct-connect 子域名
@@ -275,7 +275,7 @@ curl -sI https://<target>   # HTTPS 走 CDN
 # Fetch: https://<target>/favicon.ico  # 获取 favicon
 # python3 -c "import mmh3,codecs; print(mmh3.hash(codecs.lookup('base64').encode(open('/tmp/fav.ico','rb').read())[0]))"
 
-# Censys: 按证书指纹搜索
+# Censys: 按证书指纹搜索（需 API Key，见 SKILL.md P2-1；v2 2026-09 关停）
 # Fetch: https://search.censys.io/api/v2/hosts/search?q=services.tls.certificates.leaf_data.fingerprint_sha256:<sha256>&per_page=25
 
 # 这些搜索返回的 IP 中排除 CDN ASN 后就是候选源站

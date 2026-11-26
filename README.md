@@ -110,8 +110,9 @@ Export the keys in your shell environment - the skill picks them up automaticall
 export SHODAN_API_KEY="your key"
 export FOFA_EMAIL="your email"
 export FOFA_API_KEY="your key"
-export CENSYS_API_ID="your ID"
-export CENSYS_API_SECRET="your secret"
+export CENSYS_API_ID="your ID"        # legacy v2 (sunsets 2026-09)
+export CENSYS_API_SECRET="your secret" # legacy v2
+export CENSYS_PAT="your PAT"           # Platform API v3 (recommended)
 export SECURITYTRAILS_KEY="your key"
 export ZOOMEYE_API_KEY="your key"
 export QUAKE_API_KEY="your key"
@@ -138,7 +139,7 @@ Find the real IP of example.com
 |---|---|---|---|
 | [Shodan](https://shodan.io) | `SHODAN_API_KEY` | Included on signup | Find IPs with the same cert / favicon / title |
 | [FOFA](https://fofa.info) | `FOFA_EMAIL` + `FOFA_API_KEY` | Included on signup | icon_hash, cert, body keyword search |
-| [Censys](https://search.censys.io) | `CENSYS_API_ID` + `CENSYS_API_SECRET` | Included on signup | Exact cert fingerprint SHA256 search |
+| [Censys](https://search.censys.io) | `CENSYS_PAT` (Platform v3) or `CENSYS_API_ID` + `CENSYS_API_SECRET` (legacy, sunsets 2026-09) | Included on signup | Exact cert fingerprint SHA256 search |
 | [SecurityTrails](https://securitytrails.com) | `SECURITYTRAILS_KEY` | 50 queries/mo free | Historical DNS records, subdomain enumeration |
 | [ZoomEye](https://www.zoomeye.org) | `ZOOMEYE_API_KEY` | Included on signup | Cert, title search |
 | [360 Quake](https://quake.360.net) | `QUAKE_API_KEY` | Included on signup | Cert search |
@@ -155,7 +156,7 @@ Not just detection - each CDN gets a **dedicated bypass method**:
 
 | CDN | Detection | Dedicated bypass |
 |---|:---:|---|
-| Cloudflare | ✅ | Non-proxied port direct access, CrimeFlare database, direct subdomain |
+| Cloudflare | ✅ | Non-proxied port direct access, CloudFlair tooling, direct subdomain |
 | Tencent EdgeOne | ✅ | Network-layer block detection, CVM netblock traits, cert sync mechanism |
 | Alibaba Cloud CDN/DCDN | ✅ | Origin-fetch Host difference, ECS netblocks, OSS/FC detection |
 | AWS CloudFront | ✅ | S3 bucket origin, ALB domain, AWS IP-range filtering |
@@ -235,7 +236,7 @@ Not just detection - each CDN gets a **dedicated bypass method**:
 ### P4 deep-digging series (exhaust every means)
 - Web Archive timeline archaeology (historical snapshot resource-reference analysis)
 - Deep source & config audit (40+ sensitive path probes, IP extraction from JS/HTML, WebSocket addresses)
-- Passive intel aggregation (DNSDumpster / ThreatCrowd / AlienVault OTX / RiskIQ / URLScan.io)
+- Passive intel aggregation (DNSDumpster / AlienVault OTX / BGP Toolkit / URLScan.io / Netcraft)
 - Cloud-vendor metadata probing (AWS / Azure / GCP / Tencent Cloud / Alibaba Cloud internal-domain stitching)
 - WAF penetration (HTTP method bypass, path obfuscation, Host header injection, X-Forwarded-For spoofing, large-request-body bypass)
 - Time-dimension attacks (SSL cert renewal window, CDN config change monitoring, new subdomain monitoring)

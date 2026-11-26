@@ -48,8 +48,9 @@ description: "Find a website's real origin IP behind any CDN. Given a target dom
 export SHODAN_API_KEY=""
 export FOFA_EMAIL=""
 export FOFA_API_KEY=""
-export CENSYS_API_ID=""
-export CENSYS_API_SECRET=""
+export CENSYS_API_ID=""        # Legacy v2（2026-09 关停）
+export CENSYS_API_SECRET=""    # Legacy v2
+export CENSYS_PAT=""           # Platform API v3（推荐）
 export SECURITYTRAILS_KEY=""
 export ZOOMEYE_API_KEY=""
 export QUAKE_API_KEY=""
@@ -421,14 +422,21 @@ Q=$(echo -n 'title="<page_title>"' | base64)
 curl -s "https://fofa.info/api/v1/search/all?email=${FOFA_EMAIL}&key=${FOFA_API_KEY}&qbase64=${Q}&size=100&fields=ip,port,title,server,domain"
 ```
 
-#### Censys（需要 CENSYS_API_ID + CENSYS_API_SECRET）
+#### Censys（Legacy: CENSYS_API_ID + CENSYS_API_SECRET；Platform: CENSYS_PAT）
+
+Legacy Search API v2 将于 2026-09 关停，优先用 Platform API v3（PAT 鉴权 + CenQL）：
 
 ```bash
-# 按证书 CN 搜索
+# Platform API v3（推荐）- Authorization: Bearer <Personal Access Token>
+curl -s -X POST "https://api.platform.censys.io/v3/global/search/query" \
+  -H "Authorization: Bearer ${CENSYS_PAT}" \
+  -H "Content-Type: application/json" \
+  -d '{"query":"host.services.tls.certificates.leaf_data.subject.common_name: <root_domain>","page_size":50}'
+
+# Legacy API v2（2026-09 前仍可用，需 ID+SECRET）
 curl -s -u "${CENSYS_API_ID}:${CENSYS_API_SECRET}" \
   "https://search.censys.io/api/v2/hosts/search?q=services.tls.certificates.leaf_data.subject.common_name%3A<root_domain>&per_page=50"
 
-# 按证书 SHA256 搜索
 curl -s -u "${CENSYS_API_ID}:${CENSYS_API_SECRET}" \
   "https://search.censys.io/api/v2/hosts/search?q=services.tls.certificates.leaf_data.fingerprint_sha256%3A<cert_sha256>&per_page=50"
 ```
@@ -560,10 +568,12 @@ curl -s "https://ipinfo.io/<historical_ip>/json" | grep -E '"(org|asn)"'
 
 # 2. 列出该 ASN 的全部网段
 # Fetch: https://bgp.he.net/AS<asn>
-# curl -s "https://api.bgpview.io/asn/<asn>/prefixes"
+# 或用 RIPEstat API（RIPE NCC 官方，免 Key）：
+curl -s "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS<asn>" | \
+  python3 -c "import sys,json; [print(p['prefix']) for p in json.load(sys.stdin)['data']['prefixes']]"
 
 # 3. 在空间搜索引擎中做 网段 AND 证书 的交集查询（命中率极高）
-# Censys:
+# Censys（legacy v2 写法；Platform v3 查询同字段，见 P2-1）:
 curl -s -u "${CENSYS_API_ID}:${CENSYS_API_SECRET}" \
   "https://search.censys.io/api/v2/hosts/search?q=services.tls.certificates.leaf_data.subject.common_name%3A<root_domain>%20and%20autonomous_system.asn%3A<asn>&per_page=50"
 
