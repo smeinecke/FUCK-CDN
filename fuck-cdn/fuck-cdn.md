@@ -1,4 +1,5 @@
 ---
+name: fuck-cdn
 description: "FUCK-CDN：绕过CDN查询网站真实源站IP。输入目标域名，按优先级自动穷尽所有OSINT方法，构建证据链输出最终判定。支持 Shodan/FOFA/Censys 等 API Key 注入，自动适配 Windows/Linux。"
 ---
 
@@ -1212,88 +1213,86 @@ done
 
 ---
 
-## 证据链与最终判定
+## 证据链与最终判定 (Evidence Chain & Final Verdict)
 
-### 证据强度定义
+**All findings, verdicts, and reports produced by this skill MUST be written in English.**
 
-| 等级 | 名称 | 典型证据 |
+### Evidence strength levels
+
+| Level | Name | Typical evidence |
 |---|---|---|
-| S | 决定性 | SSL 证书序列号匹配 + 默认证书不同 + Server 头差异 |
-| A | 强佐证 | 历史 DNS 直接解析确认 / IP 反查绑定确认 / 空间搜索引擎命中 |
-| B | 佐证 | SPF 记录包含 / 子域名解析到 / 同 C 段有关联域名 |
-| C | 弱线索 | 搜索引擎提及 / GA ID 关联 / 同组织域名 |
-| X | 已排除 | 确认为 CDN 节点 / 无关服务器 / 已下线 |
+| S | Decisive | SSL cert serial match + different default cert + Server header difference |
+| A | Strong | Historical DNS direct resolution / IP reverse-bind confirmation / OSINT search engine hit |
+| B | Supporting | Included in SPF record / resolved via subdomain / related domain in same /24 |
+| C | Weak | Search engine mention / GA ID correlation / same-organization domain |
+| X | Excluded | Confirmed CDN node / unrelated server / offline |
 
-### 置信度评级
+### Confidence ratings
 
-| 置信度 | 条件 |
+| Confidence | Condition |
 |---|---|
-| **确定** (95%+) | ≥1 个 S 级证据 + ≥1 个 A 级证据 |
-| **高度可信** (80-95%) | ≥2 个 A 级证据互相印证 |
-| **可能** (60-80%) | 1 个 A 级 + ≥1 个 B 级 |
-| **猜测** (<60%) | 仅有 B/C 级线索 |
+| **Confirmed** (95%+) | >=1 S-level evidence + >=1 A-level evidence |
+| **Highly likely** (80-95%) | >=2 mutually confirming A-level evidence |
+| **Probable** (60-80%) | 1 A-level + >=1 B-level |
+| **Guess** (<60%) | Only B/C-level leads |
 
-### 最终报告格式
+### Final report format
 
-```
-╔══════════════════════════════════════════════════════════╗
-║  CDN 真实 IP 溯源报告                                    ║
-║  目标: <target_domain>                                   ║
-║  时间: <date>                                            ║
-╠══════════════════════════════════════════════════════════╣
-║                                                          ║
-║  CDN 类型: <cdn_name>                                    ║
-║  DNS 托管: <dns_provider>                                ║
-║  SSL 证书: <cert_cn> (Serial: <serial>)                  ║
-║                                                          ║
-╠══════════════════════════════════════════════════════════╣
-║  溯源结论                                                ║
-╠══════════════════════════════════════════════════════════╣
-║                                                          ║
-║  真实 IP:  <final_ip>                                    ║
-║  置信度:  <confidence> (<percentage>)                     ║
-║  归属地:  <location>                                     ║
-║  运营商:  <isp>                                          ║
-║  服务器:  <server_software>                              ║
-║                                                          ║
-╠══════════════════════════════════════════════════════════╣
-║  证据链                                                  ║
-╠══════════════════════════════════════════════════════════╣
-║                                                          ║
-║  [S] <evidence_1>                                        ║
-║  [A] <evidence_2>                                        ║
-║  [A] <evidence_3>                                        ║
-║  [B] <evidence_4>                                        ║
-║                                                          ║
-╠══════════════════════════════════════════════════════════╣
-║  已排除 IP                                               ║
-╠══════════════════════════════════════════════════════════╣
-║                                                          ║
-║  [X] <ip_1> — <reason>                                   ║
-║  [X] <ip_2> — <reason>                                   ║
-║                                                          ║
-╠══════════════════════════════════════════════════════════╣
-║  执行方法 (<N> 种)                                       ║
-╠══════════════════════════════════════════════════════════╣
-║                                                          ║
-║  P0: <method> → <result>                                 ║
-║  P1: <method> → <result>                                 ║
-║  P2: <method> → <result>                                 ║
-║                                                          ║
-╚══════════════════════════════════════════════════════════╝
+Render the report in Markdown (headings, tables, bullet lists - no ASCII boxes). Write the report to `<target>-report.md` in the workspace and also show it to the user:
+
+```markdown
+# CDN Real-IP Trace Report
+
+| Field   | Value             |
+|---------|-------------------|
+| Target  | <target_domain>   |
+| Date    | <date>            |
+
+## Environment
+
+- **CDN type:** <cdn_name>
+- **DNS provider:** <dns_provider>
+- **SSL cert:** <cert_cn> (Serial: <serial>)
+
+## Verdict
+
+- **Real IP:** `<final_ip>`
+- **Confidence:** <confidence> (<percentage>)
+- **Location:** <location>
+- **ISP/Org:** <isp>
+- **Server:** <server_software>
+
+## Evidence chain
+
+- **[S]** <evidence_1>
+- **[A]** <evidence_2>
+- **[A]** <evidence_3>
+- **[B]** <evidence_4>
+
+## Excluded IPs
+
+- **[X]** `<ip_1>` - <reason>
+- **[X]** `<ip_2>` - <reason>
+
+## Methods executed (<N>)
+
+- **P0:** <method> -> <result>
+- **P1:** <method> -> <result>
+- **P2:** <method> -> <result>
 ```
 
-### 未能确定时的报告
+### Report when the real IP cannot be determined
 
 ```
-溯源结论: 未能确定真实 IP
-已执行方法: <N> 种（P0: X种, P1: X种, P2: X种, P3: X种）
-最佳候选: <ip> (置信度 <X>%, 因 <reason> 无法最终确认)
-建议后续操作:
-  1. 尝试邮件触发法（注册/找回密码）获取邮件头
-  2. 申请 Shodan/FOFA/Censys 账号后补充扫描
-  3. 等待 SSL 证书续期（Let's Encrypt 每 90 天），续期时的 DNS 验证可能暴露源站
-  4. 监控域名 DNS 变更（CDN 切换/故障时可能回退到源站 A 记录）
+Verdict: real IP could not be determined
+Methods executed: <N> (P0: X, P1: X, P2: X, P3: X)
+Best candidate: <ip> (confidence <X>%, could not be confirmed because <reason>)
+Suggested follow-up:
+  1. Try the email-trigger method (register / password reset) to obtain mail headers
+  2. Get Shodan/FOFA/Censys accounts and re-run the space-search scans
+  3. Wait for SSL cert renewal (Let's Encrypt every ~90 days); the DNS/HTTP
+     validation step may briefly expose the origin
+  4. Monitor DNS changes (CDN switchover/outage may fall back to the origin A record)
 ```
 
 ---
