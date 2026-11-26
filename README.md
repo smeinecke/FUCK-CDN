@@ -2,7 +2,7 @@
 
 **Use every means necessary to strip the CDN bare and find the real IP.**
 
-An automated CDN origin-tracing skill built for [Claude Code](https://claude.ai/code). Feed it a target domain and it automatically executes 40+ OSINT methods in priority order, builds an evidence chain, and outputs a final verdict.
+An automated CDN origin-tracing skill for AI coding agents ([Claude Code](https://claude.ai/code), Devin, Cursor, and any agent that reads `SKILL.md` files). Feed it a target domain and it automatically executes 40+ OSINT methods in priority order, builds an evidence chain, and outputs a final verdict.
 
 ```
 ╔══════════════════════════════════════════════════╗
@@ -48,34 +48,37 @@ claude
 
 After cloning, start Claude Code inside the project directory - the skill loads automatically.
 
-### Option 2: Install just the skill file
+### Option 2: Install just the skill directory
 
-If you already have your own project, just copy the skill file into it:
+If you already have your own project, copy the `fuck-cdn/` skill directory (contains `SKILL.md` + `reference/`) into it:
 
 ```bash
 # Run in your project root
 mkdir -p .claude/skills
-curl -o .claude/skills/fuck-cdn.md \
-  <repo_raw_url>/.claude/skills/fuck-cdn.md
+git clone <repo_url> /tmp/fuck-cdn-repo
+cp -r /tmp/fuck-cdn-repo/fuck-cdn .claude/skills/
 ```
 
 Or do it manually:
 
-1. Download `.claude/skills/fuck-cdn.md`
-2. Place it in your project's `.claude/skills/` directory (create it if needed)
-3. Start Claude Code in the project directory
+1. Download the `fuck-cdn/` directory (`SKILL.md` + `reference/` files)
+2. Place it in your project's skills directory:
+   - Claude Code: `.claude/skills/fuck-cdn/`
+   - Devin: `.devin/skills/fuck-cdn/`
+   - Any SKILL.md-aware agent: its skills directory
+3. Start the agent in the project directory
 
 ### Option 3: Global install (available in all projects)
 
 ```bash
 # Put it in the user-level skills directory, shared by all projects
-mkdir -p ~/.claude/skills
-cp .claude/skills/fuck-cdn.md ~/.claude/skills/
+mkdir -p ~/.claude/skills          # or ~/.agents/skills for other agents
+cp -r fuck-cdn ~/.claude/skills/
 ```
 
 ### Verify the install
 
-After starting Claude Code, type `/` to list available skills - you should see `fuck-cdn`.
+After starting Claude Code, type `/` to list available skills - you should see `fuck-cdn`. In other agents the skill triggers automatically when you give it a domain.
 
 ---
 
@@ -89,7 +92,7 @@ Invoke directly in Claude Code:
 /fuck-cdn example.com
 ```
 
-Or use natural language:
+In other agents (Devin, Cursor, etc.) there's no slash command - just use natural language:
 
 ```
 Find the real IP of example.com
@@ -122,7 +125,7 @@ export VIRUSTOTAL_KEY="your key"
 
 #### Option 2: Provide ad hoc in the conversation
 
-Tell Claude your keys directly in chat - they're used only in the current session's memory and never written to any file:
+Tell the agent your keys directly in chat - they're used only in the current session's memory and never written to any file:
 
 ```
 My Shodan key is xxxx, my FOFA email is xxx and key is xxx
@@ -255,6 +258,8 @@ Finding a candidate IP isn't the end. FUCK-CDN has a complete verification pipel
 ```
 Candidate IP
   │
+  ├─ V-0: Does the IP's ASN belong to a CDN? (pre-filter, instant exclusion)
+  │
   ├─ V-1: Does the SSL cert serial match the CDN's?
   │       └─ Is the default cert for a different domain? (multi-vhost origin trait)
   │
@@ -288,7 +293,7 @@ Automatically detects the runtime environment and adapts:
 | DNS query | `nslookup` | `nslookup` / `dig` / `host` |
 | HTTP request | `curl` (Git Bash) | `curl` |
 | SSL certificate | `openssl` (Git Bash) | `openssl` |
-| WHOIS | WebFetch substitute | `whois` |
+| WHOIS | web fetch / search substitute | `whois` |
 | Python | `python` | `python3` |
 | Temp files | `$env:TEMP` | `/tmp` |
 
