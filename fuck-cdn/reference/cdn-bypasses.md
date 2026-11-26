@@ -210,7 +210,7 @@ curl -sI -H "Pragma: akamai-x-cache-on, akamai-x-get-true-cache-key, akamai-x-ch
 ```bash
 # 1. CNAME 链追踪 — 看最终 CNAME 归属
 nslookup -type=CNAME <target>
-# 将末端域名（如 *.cdn.example.com）Search 确认是哪家 CDN
+# 将末端域名（如 *.cdn.example.com）用 Search 能力查询确认是哪家 CDN
 
 # 2. HTTP 响应头指纹采集
 curl -sI https://<target> | grep -iE "^(Server|Via|X-CDN|X-Cache|X-Served-By|X-Edge|CF-RAY|X-Amz|X-HW|X-Swift|X-Varnish|Powered-By):"
@@ -252,8 +252,8 @@ timeout 3 bash -c "echo | curl -s -m 3 telnet://<candidate_ip>:21" 2>&1 | head -
 # 4. EDNS Client Subnet 绕过
 #    某些 CDN 根据客户端 IP 返回不同节点
 #    使用不同地区 DNS + EDNS 可能获得不同结果
-#    需要 dig 命令（Linux）
-dig +subnet=0.0.0.0/0 <target> @8.8.8.8
+#    需要 dig 命令（Linux）；解析器换可用的（见 SKILL.md P1-3 的 RESOLVER 选择）
+dig +subnet=0.0.0.0/0 <target> @1.1.1.1
 
 # 5. 老旧/过期 CDN 配置
 #    某些小众 CDN 仅保护主域名，www/子域名可能未接入

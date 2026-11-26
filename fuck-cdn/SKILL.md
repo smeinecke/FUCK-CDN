@@ -25,6 +25,9 @@ description: "Find a website's real origin IP behind any CDN. Given a target dom
 | `<candidate_ip>` | 当前待验证的候选源站 IP |
 | `<cdn_node_ip>` | 目标域名正常解析出的 CDN 边缘节点 IP（作对照基线） |
 
+其他尖括号占位符（`<page_title>`、`<cert_sha256>`、`<asn>`、`<root_domain_no_tld>`
+= 去 TLD 的域名主体、`<your_listener>` 等）由前文对应步骤产出后填入。
+
 ## 工具能力约定（Agent 无关）
 
 本技能不绑定特定工具名。把下列能力映射到当前 agent 的等价工具即可：
@@ -75,9 +78,11 @@ export VIRUSTOTAL_KEY=""
 **工具预检**（开始前跑一次，后面按结果选命令）：
 
 ```bash
-for t in nslookup dig host whois curl openssl python3 python mmh3; do
+for t in nslookup dig host whois curl openssl python3 python; do
   command -v $t >/dev/null 2>&1 && echo "[+] $t" || echo "[-] $t"
 done
+# mmh3 是 Python 模块不是命令，单独检测
+python3 -c "import mmh3" 2>/dev/null && echo "[+] mmh3(py)" || echo "[-] mmh3(py)"
 ```
 
 开始执行前先检测当前平台：
@@ -98,10 +103,13 @@ else:
 ```
 
 **原则**：
-- `nslookup` 跨平台可用，优先使用
+- `nslookup` 跨平台可用，优先使用；`-timeout`/`-retry` 参数 BusyBox/部分 BSD 不支持，失败则去掉
 - `curl` / `openssl` 统一走 shell（Windows 上 Git Bash 自带）
 - `dig` / `host` / `whois` 仅 Linux/macOS 可用，Windows 上用 `nslookup` 或 Fetch 能力替代
 - Python 脚本中 Windows 用 `python`，Linux 用 `python3`
+- `grep -oP`（Perl 正则）仅 GNU grep；macOS 用 `perl -nle` 或 `ggrep` 替代
+- `timeout` 命令 macOS 默认没有（装 coreutils 得 `gtimeout`），Windows Git Bash 有
+- `openssl x509 -ext` 需要 OpenSSL 3.x；旧版（1.1.1）改用 `openssl x509 -text | grep -A1 "Subject Alternative Name"`
 
 ---
 
@@ -286,9 +294,10 @@ echo | openssl s_client -connect <target>:443 -servername <target> 2>/dev/null |
 
 ```bash
 # crt.sh 显式 % 通配子域名；超时/失败时改用 certspotter API
-curl -s -m 15 "https://crt.sh/?q=%25.<root_domain>&output=json" \
+# 必须加 -f：不带 -f 的 curl 收到 502/403 页面也返回 exit 0，fallback 永远不触发
+curl -sf -m 15 "https://crt.sh/?q=%25.<root_domain>&output=json" \
   -o /tmp/ct.json 2>/dev/null || \
-curl -s -m 15 "https://api.certspotter.com/v1/issuances?domain=<root_domain>&include_subdomains=true&expand=dns_names" \
+curl -sf -m 15 "https://api.certspotter.com/v1/issuances?domain=<root_domain>&include_subdomains=true&expand=dns_names" \
   -o /tmp/ct.json 2>/dev/null
 cat /tmp/ct.json 2>/dev/null | \
   python3 -c "
@@ -328,8 +337,9 @@ done
 echo "using resolver: ${RESOLVER:-system-default}"
 
 # 通配符检测：随机子域名能解析 = *.domain 通配，枚举无意义
+# 注意判据用 "Name:"（答案段）而非 "Address"（服务器段总含解析器 IP，恒真）
 RAND_SUB="nonexistent-$RANDOM$RANDOM.<root_domain>"
-if nslookup "$RAND_SUB" $RESOLVER 2>&1 | grep -q "Address.*[0-9]"; then
+if nslookup "$RAND_SUB" $RESOLVER 2>&1 | grep -q "^Name:"; then
   echo "WILDCARD DNS detected - skip enumeration"
 fi
 
@@ -351,7 +361,8 @@ for sub in mail mx smtp pop imap webmail \
   result=$(nslookup "$full" $RESOLVER 2>&1)
 
   # 判断是否绕过了 CDN
-  if echo "$result" | grep -q "Address" && \
+  # 判据同上：必须出现答案段 "Name:"，否则 NXDOMAIN 也会被误判为 POTENTIAL
+  if echo "$result" | grep -q "^Name:" && \
      ! echo "$result" | grep -qi "cdn\|cloudflare\|dnse5\|edgeone\|akamai\|fastly\|cloudfront\|kunlun\|tbcache\|azureedge\|incapd\|sucuri\|hwcdn\|wscloud\|lxdns"; then
     echo "[POTENTIAL] $full"
     echo "$result" | tail -5
@@ -466,7 +477,8 @@ curl -s -X POST "https://quake.360.net/api/v3/search/quake_service" \
 #### 鹰图 Hunter（需要 HUNTER_API_KEY）
 
 ```bash
-Q=$(echo -n 'cert.subject.cn="<root_domain>"' | base64)
+# Hunter 要求 base64url 编码（标准 base64 的 +/ 字符会截断 query）
+Q=$(echo -n 'cert.subject.cn="<root_domain>"' | base64 | tr '+/' '-_')
 curl -s "https://hunter.qianxin.com/openApi/search?api-key=${HUNTER_API_KEY}&search=${Q}&page=1&page_size=100"
 ```
 
@@ -576,7 +588,7 @@ curl -s "https://ipinfo.io/<historical_ip>/json" | grep -E '"(org|asn)"'
 # Fetch: https://bgp.he.net/AS<asn>
 # 或用 RIPEstat API（RIPE NCC 官方，免 Key）：
 curl -s "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS<asn>" | \
-  python3 -c "import sys,json; [print(p['prefix']) for p in json.load(sys.stdin)['data']['prefixes']]"
+  python3 -c "import sys,json; [print(p['prefix']) for p in json.load(sys.stdin)['data'].get('prefixes',[])]"
 # 或 ipctl.io（BGPView 替代，匿名 250 次/天）：
 curl -s "https://api.ipctl.io/v1/asn/<asn>" | \
   python3 -c "import sys,json; [print(p['prefix']) for p in json.load(sys.stdin)['data'].get('prefixes',[])]"
@@ -851,7 +863,8 @@ curl -s -m 5 -k --resolve <target>:443:$CANDIDATE https://<target>/favicon.ico -
 
 ```bash
 # PTR 反查 - CDN 边缘通常有厂商命名的 PTR，源站常是 IDC/ISP 或自有命名
-nslookup <candidate_ip> 2>&1 | grep -i "name ="
+# Windows 输出 "Name: x"，Linux 输出 "name = x"，grep "name" 两者兼容
+nslookup <candidate_ip> 2>&1 | grep -i "name"
 # dig -x <candidate_ip> +short（Linux/macOS）
 # 结果含 cloudflare/akamai/fastly/cdn 等厂商名 → CDN 节点，排除
 # 结果含 IDC/ISP/自有域名（如 web1.<root_domain>）→ 源站特征
