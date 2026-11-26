@@ -16,8 +16,10 @@ for sub in ftp mail direct direct-connect origin ssh dev; do
   nslookup $sub.<root_domain>   # 非 CF IP 段 / 无 CF CNAME → 可能直连源站
 done
 
-# 2. CloudFlair 工具（crimeflare.org 数据库已关停）
-#    github.com/christophetd/CloudFlair - 脚本化比对 Censys 证书命中与 CF IP 段
+# 2. CrimeFlare 后继工具（crimeflare.org 数据库已关停）
+#    - github.com/christophetd/CloudFlair - Censys 证书命中与 CF IP 段比对
+#    - github.com/musana/CF-Hero - 多源情报（Shodan/Censys/SecurityTrails）
+#    - github.com/intspired/CloudRecon - 免 Key 综合侦查
 # Search: "<root_domain>" cloudflare bypass real IP
 
 # 3. direct-connect 子域名

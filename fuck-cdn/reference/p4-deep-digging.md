@@ -69,16 +69,23 @@ curl -s "https://<target>" | grep -oP 'wss?://[^"'"'"'\s<>]+' | sort -u
 # 2. AlienVault OTX — 开源威胁情报（替代已关停的 ThreatCrowd）
 # Fetch: https://otx.alienvault.com/api/v1/indicators/domain/<root_domain>/passive_dns
 
-# 3. BGP Toolkit — ASN 和 IP 段关联
+# 3. Mnemonic pDNS — 免 Key 被动 DNS API（替代已关停的 RiskIQ/PassiveTotal
+#    Community；其后继 Microsoft Defender TI 需要账号+门户，不适合自动化）
+# Fetch: https://api.mnemonic.no/pdns/v3/<root_domain>?limit=100
+
+# 4. Pulsedive — 威胁情报（基础查询免 Key）
+# Fetch: https://pulsedive.com/api/info.php?indicator=<root_domain>&pretty=1
+
+# 5. BGP Toolkit — ASN 和 IP 段关联
 # Search: "<root_domain>" bgp.he.net
 
-# 4. Netcraft — 站点技术栈和历史
+# 6. Netcraft — 站点技术栈和历史
 # Search: site:netcraft.com "<root_domain>"
 
-# 5. BuiltWith — 技术栈指纹
+# 7. BuiltWith — 技术栈指纹
 # Search: site:builtwith.com "<root_domain>"
 
-# 6. URLScan.io — 最近扫描记录中可能包含源站连接
+# 8. URLScan.io — 最近扫描记录中可能包含源站连接
 # Fetch: https://urlscan.io/api/v1/search/?q=domain:<root_domain>&size=10
 ```
 

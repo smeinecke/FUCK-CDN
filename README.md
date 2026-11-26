@@ -236,7 +236,7 @@ Not just detection - each CDN gets a **dedicated bypass method**:
 ### P4 deep-digging series (exhaust every means)
 - Web Archive timeline archaeology (historical snapshot resource-reference analysis)
 - Deep source & config audit (40+ sensitive path probes, IP extraction from JS/HTML, WebSocket addresses)
-- Passive intel aggregation (DNSDumpster / AlienVault OTX / BGP Toolkit / URLScan.io / Netcraft)
+- Passive intel aggregation (DNSDumpster / AlienVault OTX / Mnemonic pDNS / Pulsedive / BGP Toolkit / URLScan.io / Netcraft)
 - Cloud-vendor metadata probing (AWS / Azure / GCP / Tencent Cloud / Alibaba Cloud internal-domain stitching)
 - WAF penetration (HTTP method bypass, path obfuscation, Host header injection, X-Forwarded-For spoofing, large-request-body bypass)
 - Time-dimension attacks (SSL cert renewal window, CDN config change monitoring, new subdomain monitoring)

@@ -572,11 +572,14 @@ echo "$PAGE" | grep -oiE '(copyright|powered by|generator)[^<]*'
 curl -s "https://ipinfo.io/<historical_ip>/json" | grep -E '"(org|asn)"'
 # whois <historical_ip> | grep -iE '(netname|orgname|origin)'
 
-# 2. 列出该 ASN 的全部网段
+# 2. 列出该 ASN 的全部网段（BGPView 已于 2025-11 关停）
 # Fetch: https://bgp.he.net/AS<asn>
 # 或用 RIPEstat API（RIPE NCC 官方，免 Key）：
 curl -s "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS<asn>" | \
   python3 -c "import sys,json; [print(p['prefix']) for p in json.load(sys.stdin)['data']['prefixes']]"
+# 或 ipctl.io（BGPView 替代，匿名 250 次/天）：
+curl -s "https://api.ipctl.io/v1/asn/<asn>" | \
+  python3 -c "import sys,json; [print(p['prefix']) for p in json.load(sys.stdin)['data'].get('prefixes',[])]"
 
 # 3. 在空间搜索引擎中做 网段 AND 证书 的交集查询（命中率极高）
 # Censys（legacy v2 写法；Platform v3 查询同字段，见 P2-1）:
