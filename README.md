@@ -4,16 +4,20 @@
 
 An automated CDN origin-tracing skill for AI coding agents ([Claude Code](https://claude.ai/code), Devin, Cursor, and any agent that reads `SKILL.md` files). Feed it a target domain and it automatically executes 40+ OSINT methods in priority order, builds an evidence chain, and outputs a final verdict.
 
-```
-╔══════════════════════════════════════════════════╗
-║  Real IP:    103.***.**.32                      ║
-║  Confidence: Confirmed (95%+)                    ║
-║  Location:   Shenzhen, Guangdong, China - CT     ║
-║  Evidence:   [S] SSL cert exact match            ║
-║              [A] Historical DNS confirmation     ║
-║              [A] HTTP behavior diff verification ║
-╚══════════════════════════════════════════════════╝
+```markdown
+## Verdict
 
+- **Real IP:** `103.***.**.32`
+- **Confidence:** Confirmed (95%+)
+- **Location:** Shenzhen, Guangdong, China - CT
+- **ISP/Org:** China Telecom
+- **Server:** nginx
+
+## Evidence chain
+
+- **[S]** SSL cert serial match + different default cert
+- **[A]** Historical DNS direct resolution
+- **[A]** Response body identical via --resolve
 ```
 
 <img width="1098" height="502" alt="1" src="https://github.com/user-attachments/assets/769523f3-e947-4ac4-849f-84aa665a0a64" />
@@ -27,12 +31,12 @@ No matter which CDN the target hides behind - Cloudflare, Tencent EdgeOne, Aliba
 | Priority | Methods | Token cost |
 |:---:|---|:---:|
 | **P0** | SPF/MX/TXT record leaks, IPv6 direct connect, historical DNS backtracking | Minimal |
-| **P1** | SSL cert serial exact match, subdomain enumeration, HTTP Server-header behavior analysis | Medium |
-| **P2** | Shodan / FOFA / Censys / ZoomEye / Quake / Hunter space-search engines, favicon hash, full port scan | Higher |
-| **P3** | Email header tracing, JS source audit, same-organization domain correlation, GA/AdSense ID reverse lookup, CDN-specific bypass | High |
-| **P4** | Deep digging: Web Archive archaeology, source/config audit, passive intel, cloud metadata, WAF penetration, time-dimension attacks, social-assisted intel, network topology inference | Extreme |
+| **P1** | SSL cert serial exact match, CT-log SAN mining, wildcard-checked subdomain enumeration, HTTP Server-header behavior analysis | Medium |
+| **P2** | Shodan / FOFA / Censys / ZoomEye / Quake / Hunter space-search engines, favicon hash, candidate-IP port scan, ASN/netblock pivot | Higher |
+| **P3** | Email header tracing, JS source audit, same-organization domain correlation, GA/AdSense ID reverse lookup | High |
+| **P4** | Deep digging: Web Archive archaeology, source/config audit, passive intel, cloud metadata, WAF penetration, time-dimension attacks, social-assisted intel, network topology, regional differences, server-side callback | Extreme |
 
-**Stop as soon as P0 hits - don't waste a single token.** Only escalate to the next tier on a miss. If P0-P3 plus CDN-specific/generic bypasses all fail, P4 exhausts every unconventional method to the bitter end. Once a candidate IP is found, it automatically enters the verification stage - SSL cert comparison + HTTP behavior comparison + IP reverse lookup - a triple cross-check that produces a confidence rating.
+**Stop as soon as P0 hits - don't waste a single token.** Only escalate to the next tier on a miss. If P0-P3 plus CDN-specific/generic bypasses all fail, P4 exhausts every unconventional method to the bitter end. Once a candidate IP is found, it automatically enters the five-stage verification pipeline (V-0 ASN pre-filter → V-1 cert serial → V-2 HTTP behavior + body diff → V-3 reverse lookup → V-4 service ports) that produces an evidence-graded confidence rating.
 
 ---
 
@@ -184,32 +188,36 @@ Not just detection - each CDN gets a **dedicated bypass method**:
 - MX record mail server leak
 - DMARC report address leak
 - IPv6 AAAA record not behind CDN
-- Multi-resolver DNS queries (8 public DNS servers)
+- Resolver fallback selection (CN-friendly: 223.5.5.5 / 114.114.114.114 / 1.1.1.1)
+- Multi-resolver DNS queries (8 public DNS servers, P4-9 regional-diff test)
 - Subdomain enumeration (50+ high-priority subdomains)
-- Wildcard detection and bypass
+- Explicit wildcard-DNS test before enumeration
 - DNS Zone Transfer (AXFR)
-- DNSSEC NSEC walking
+- DNSSEC NSEC walking (dig +trace / ldns-walk)
 - Authoritative DNS direct query
 
 ### Historical data series
 - ipchaxun.com historical DNS
 - ip138.com domain reverse lookup
+- rapiddns.io DNS records
 - ViewDNS.info IP history
 - SecurityTrails historical records
 - VirusTotal resolution history
 - Web Archive historical snapshots
 
 ### SSL certificate series
-- Certificate Transparency logs (crt.sh)
+- Certificate Transparency logs (crt.sh with certspotter fallback)
 - Cert serial number exact comparison (decisive verification)
 - Cert SHA256 fingerprint search
 - SNI vs default cert difference analysis
-- SAN domain discovery
+- SAN domain mining (origin-like hostnames)
+- Cloudflare Origin CA cert detection (cert proves origin existence)
 
 ### Space-search engine series
 - Shodan (cert / title / favicon / body hash)
 - FOFA (cert / icon_hash / title / body keywords)
-- Censys (cert fingerprint / CN / body hash)
+- Censys (cert fingerprint / CN / body hash; legacy v2 + Platform v3)
+- ASN/netblock pivot (historical IP -> ASN -> cert x ASN queries via RIPEstat/ipctl)
 - ZoomEye (cert / title)
 - 360 Quake (cert)
 - Hunter (cert)
@@ -242,13 +250,15 @@ Not just detection - each CDN gets a **dedicated bypass method**:
 - Time-dimension attacks (SSL cert renewal window, CDN config change monitoring, new subdomain monitoring)
 - Social-assisted intel (GitHub/GitLab code search, Pastebin leaks, search engine caches, security reports)
 - Network topology inference (traceroute / MTR analysis, TCP fingerprint comparison, geographic-difference exploitation)
+- Server-side callback (avatar-by-URL, RSS import, webhooks, link unfurl, XML-RPC pingback -> controlled listener leaks origin IP)
 
 ### Auxiliary verification series
 - WHOIS lookup
 - ICP filing lookup
 - IP geolocation / ISP lookup
 - IP reverse domain-binding history
-- CDN ASN exclusion
+- CDN ASN exclusion + Cloudflare official IP-range check
+- PTR record analysis (vendor-named = CDN edge)
 
 ---
 
@@ -259,14 +269,17 @@ Finding a candidate IP isn't the end. FUCK-CDN has a complete verification pipel
 ```
 Candidate IP
   │
-  ├─ V-0: Does the IP's ASN belong to a CDN? (pre-filter, instant exclusion)
+  ├─ V-0: Does the IP's ASN belong to a CDN? (pre-filter, instant exclusion;
+  │       exact CF-range check via cloudflare.com/ips-v4)
   │
   ├─ V-1: Does the SSL cert serial match the CDN's?
   │       └─ Is the default cert for a different domain? (multi-vhost origin trait)
   │
   ├─ V-2: Does direct connect show nginx/apache Server header or a CDN identifier?
+  │       └─ Body diff: identical response via --resolve = strong same-backend proof
   │
-  ├─ V-3: Does IP reverse lookup show binding records for the target domain?
+  ├─ V-3: PTR record vendor-named or ISP/self-named? Does IP reverse lookup
+  │       show binding records for the target domain?
   │
   └─ V-4: Are SSH/FTP ports open? (CDN nodes don't run these)
          │
@@ -277,10 +290,10 @@ Candidate IP
     Confidence: Confirmed(95%+) / Highly likely(80-95%) / Probable(60-80%) / Guess(<60%)
          │
          ▼
-    ╔═══════════════════════════════════╗
-    ║  Real IP:    x.x.x.x              ║
-    ║  Confidence: Confirmed (95%+)     ║
-    ╚═══════════════════════════════════╝
+    Markdown report written to <target>-report.md:
+      ## Verdict
+      - Real IP:    x.x.x.x
+      - Confidence: Confirmed (95%+)
 ```
 
 ---
