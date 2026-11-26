@@ -34,8 +34,14 @@ description: "Find a website's real origin IP behind any CDN. Given a target dom
 | `Fetch <url>` | 抓取网页并提取信息 | WebFetch | webfetch | `curl` 抓取后人工/正则提取 |
 | `Search <query>` | 搜索引擎查询 | WebSearch | web_search | `curl` 查搜索引擎或跳过 |
 | Shell 命令块 | 执行系统命令 | Bash / PowerShell | exec | 任意终端 |
+| Browser | 真实浏览器渲染（抗 JS 挑战） | playwright-mcp 等 | playwright-mcp | 任何浏览器自动化 MCP/工具 |
 
 下文所有 `Fetch:` / `Search:` 伪指令均指这两种能力。
+
+**抓取被挡时的回退**：`Fetch`/`Search` 遇到 403 / Cloudflare 挑战页（"Just a moment"）/
+JS 渲染的空页时，换真实浏览器自动化（Playwright MCP 等）重试一次；部分站点（如
+whatsmydns、search.censys.io、hunter.qianxin.com）对非浏览器访问直接 403，属正常 WAF
+行为而非服务不可用。浏览器也拿不到时标记该源失败并继续 - 不阻塞流程。
 
 ---
 
