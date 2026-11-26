@@ -13,22 +13,25 @@ description: "FUCK-CDN：绕过CDN查询网站真实源站IP。输入目标域�
 
 ## API Key 配置
 
-以下 Key 由用户按需填入。**留空则跳过对应模块**，不报错。Key 越多精度越高。
+所有 Key 通过**环境变量**注入，或在对话中临时告知。**未设置的 Key 跳过对应模块**，不报错。Key 越多精度越高。
 
-```
-SHODAN_API_KEY     = ""
-FOFA_EMAIL         = ""
-FOFA_API_KEY       = ""
-CENSYS_API_ID      = ""
-CENSYS_API_SECRET  = ""
-SECURITYTRAILS_KEY = ""
-ZOOMEYE_API_KEY    = ""
-QUAKE_API_KEY      = ""
-HUNTER_API_KEY     = ""
-VIRUSTOTAL_KEY     = ""
+```bash
+# 按需在环境中设置，只配置有的平台即可
+export SHODAN_API_KEY=""
+export FOFA_EMAIL=""
+export FOFA_API_KEY=""
+export CENSYS_API_ID=""
+export CENSYS_API_SECRET=""
+export SECURITYTRAILS_KEY=""
+export ZOOMEYE_API_KEY=""
+export QUAKE_API_KEY=""
+export HUNTER_API_KEY=""
+export VIRUSTOTAL_KEY=""
 ```
 
-用户在对话中提供 Key（如"我的 Shodan key 是 xxx"）时，仅在内存中使用，**绝不写入文件、输出到屏幕、提交到 git**。
+检测某个 Key 是否可用：`[ -n "$SHODAN_API_KEY" ]`（Windows PowerShell：`$env:SHODAN_API_KEY`）。
+
+**Key 安全红线**：绝不写入 skill 文件、不提交 git、不在输出中回显完整值。用户在对话中提供 Key（如"我的 Shodan key 是 xxx"）时，仅在当次会话内存中使用。
 
 ---
 
@@ -235,7 +238,7 @@ echo | openssl s_client -connect <target>:443 -servername <target> 2>/dev/null |
 
 ```bash
 curl -s "https://crt.sh/?q=<root_domain>&output=json" 2>/dev/null | \
-  python -c "
+  python3 -c "
 import sys,json
 try:
     data=json.load(sys.stdin)
@@ -283,6 +286,8 @@ done
 ```
 
 **注意通配符**：如果所有子域名都解析到相同 CDN CNAME，说明是通配符记录 `*.domain`。此时子域名枚举方法失效，跳过。
+
+**注意 IP 归属**：子域名直接解析出 A 记录 IP（无 CDN CNAME）也可能仍是 CDN 的 Anycast/共享 IP。所有候选 IP 先过验证阶段的 ASN 排除（V-0）再判定。
 
 ### P1-4：CDN 节点行为基线
 
@@ -358,7 +363,7 @@ curl -s -u "${CENSYS_API_ID}:${CENSYS_API_SECRET}" \
 
 # 按证书 SHA256 搜索
 curl -s -u "${CENSYS_API_ID}:${CENSYS_API_SECRET}" \
-  "https://search.censys.io/api/v2/hosts/search?q=services.tls.certificates.leaf_data.fingerprint%3A<cert_sha256>&per_page=50"
+  "https://search.censys.io/api/v2/hosts/search?q=services.tls.certificates.leaf_data.fingerprint_sha256%3A<cert_sha256>&per_page=50"
 ```
 
 #### ZoomEye（需要 ZOOMEYE_API_KEY）
@@ -546,9 +551,9 @@ dig @<ns_server> <root_domain> AXFR 2>&1 | head -50
 ### P3-5：DNSSEC NSEC Walking
 
 ```bash
-nslookup -type=NSEC <root_domain>
-# 仅 Linux/macOS
+# 仅 Linux/macOS；NSEC walking 需要迭代查询，nslookup 做不了
 dig <root_domain> NSEC +short
+# 完整枚举 zone 内主机名：ldns-walk <root_domain>（需安装 ldns 工具包）
 ```
 
 ### P3-6：同组织域名关联
@@ -619,12 +624,13 @@ curl -s "https://fofa.info/api/v1/search/all?email=${FOFA_EMAIL}&key=${FOFA_API_
 ### Cloudflare
 
 ```bash
-# 1. Cloudflare 仅代理特定端口，非代理端口直达源站
-#    HTTP 代理端口: 80, 8080, 8880, 2052, 2082, 2086, 2095
-#    HTTPS 代理端口: 443, 2053, 2083, 2087, 2096, 8443
-#    其他端口（如 8888, 9090, 21, 22）不经过 Cloudflare
-for port in 21 22 25 8888 9090 3306 5432; do
-  curl -sI -m 2 http://<target>:$port 2>&1 | head -3
+# 1. Cloudflare 仅代理特定端口（HTTP: 80 8080 8880 2052 2082 2086 2095；
+#    HTTPS: 443 2053 2083 2087 2096 8443）。
+#    注意：<target> 的 DNS 永远解析到 CF 边缘 IP - 直接 curl http://<target>:8888
+#    只会打到 CF 节点，到不了源站。正确姿势是找 DNS-only（灰云）子域名，
+#    或拿到候选 IP 后扫该 IP 的端口（见 P2-3 / V-4）
+for sub in ftp mail direct direct-connect origin ssh dev; do
+  nslookup $sub.<root_domain>   # 非 CF IP 段 / 无 CF CNAME → 可能直连源站
 done
 
 # 2. CrimeFlare / CloudFlair 数据库
@@ -635,8 +641,8 @@ WebSearch: "<root_domain>" cloudflare bypass real IP
 curl -sI "https://direct.<root_domain>"
 curl -sI "https://direct-connect.<root_domain>"
 
-# 4. Cloudflare 不代理非 HTTP 协议
-#    如果源站开了 FTP/SSH/SMTP，这些不经过 CF
+# 4. Cloudflare 不代理非 HTTP 协议 - 但前提是主机名本身是 DNS-only 记录
+#    （如 ftp.<root_domain> 灰云）。对 <target>:22 的连接仍打到 CF 节点。
 
 # 5. 老旧 DNS 记录
 #    Cloudflare 接入前的 A 记录（通过 P0-3 历史 DNS 查）
@@ -837,9 +843,10 @@ WebFetch: https://check-host.net/check-dns?host=<target>
 **第二步：通用绕过方法（适用于任何 CDN）**
 
 ```bash
-# 1. 非标准端口扫描 — 绝大多数 CDN 只代理 80/443
+# 1. 非标准端口扫描 - 绝大多数 CDN 只代理 80/443
+#    注意：必须扫 <candidate_ip> 而非 <target>。对域名的请求永远先到 CDN 边缘
 for port in 21 22 25 81 888 2222 3000 3306 4443 5432 5900 6379 8000 8080 8443 8888 9090 9443; do
-  result=$(curl -sI -m 2 http://<target>:$port 2>&1 | head -3)
+  result=$(curl -sI -m 2 http://<candidate_ip>:$port 2>&1 | head -3)
   [ -n "$result" ] && echo "Port $port: $result"
 done
 
@@ -883,10 +890,10 @@ WebFetch: https://api.shodan.io/shodan/host/search?key=${SHODAN_API_KEY}&query=s
 # FOFA: 按 favicon hash 搜索
 # 先计算 favicon 的 mmh3 hash，再搜索
 WebFetch: https://<target>/favicon.ico  # 获取 favicon
-# python3 -c "import mmh3,codecs; print(mmh3.hash(codecs.lookup('base64').encode(open('favicon.ico','rb').read())[0]))"
+# python3 -c "import mmh3,codecs; print(mmh3.hash(codecs.lookup('base64').encode(open('/tmp/fav.ico','rb').read())[0]))"
 
 # Censys: 按证书指纹搜索
-WebFetch: https://search.censys.io/api/v2/hosts/search?q=services.tls.certificates.leaf.fingerprint_sha256:<sha256>&per_page=25
+WebFetch: https://search.censys.io/api/v2/hosts/search?q=services.tls.certificates.leaf_data.fingerprint_sha256:<sha256>&per_page=25
 
 # 这些搜索返回的 IP 中排除 CDN ASN 后就是候选源站
 ```
@@ -939,7 +946,7 @@ for path in \
   "/graphql" "/.graphql" \
   "/swagger.json" "/swagger-ui.html" "/api-docs" \
   "/elmah.axd" "/error_log" "/errors.log"; do
-  code=$(curl -sI -m 3 -o /dev/null -w "%{http_code}" "https://<target>$path")
+  code=$(curl -s -m 3 -o /dev/null -w "%{http_code}" "https://<target>$path")  # 用 GET：部分服务器对 HEAD 返回 405/403
   [ "$code" != "404" ] && [ "$code" != "000" ] && echo "$path → HTTP $code"
 done
 
@@ -1138,6 +1145,32 @@ nslookup <target> 208.67.222.222
 ## 验证阶段（对每个候选 IP 执行）
 
 无论哪个优先级发现了候选 IP，都必须通过此阶段验证。
+
+### V-0：ASN 归属排除（前置过滤）
+
+最先执行：候选 IP 的 ASN 若属于 CDN 厂商，直接排除，无需后续验证。
+
+```bash
+# 查 IP 归属 ASN / 组织
+curl -s "https://ipinfo.io/<candidate_ip>/json" | grep -E '"(org|asn|hostname)"'
+# 或：whois -h whois.cymru.com " -v <candidate_ip>"
+```
+
+常见 CDN ASN 速查：
+
+| ASN | 厂商 |
+|---|---|
+| AS13335 | Cloudflare |
+| AS20940 / AS16625 | Akamai |
+| AS54113 | Fastly |
+| AS16509 / AS14618 | AWS (CloudFront/EC2) |
+| AS8075 | Microsoft (Azure) |
+| AS19551 | Imperva/Incapsula |
+| AS30148 | Sucuri |
+| AS37963 / AS45102 | 阿里云 |
+| AS45090 | 腾讯云 |
+
+**注意歧义**：源站常直接部署在云厂商 ECS/CVM，与 CDN 共享 ASN 前缀（如 AWS AS16509、阿里云 AS45102），ASN 相同不必然排除 - 需结合 V-1/V-2 判断。反向确认法：先查已解析出的 CDN 节点 IP 的 ASN，候选 IP 与其 ASN 完全相同时高度可疑。
 
 ### V-1：SSL 证书序列号精确比对（决定性验证）
 

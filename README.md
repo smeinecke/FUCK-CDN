@@ -99,26 +99,26 @@ Find the real IP of example.com
 
 There are two ways to configure API keys:
 
-#### Option 1: Edit the skill file directly (recommended, set once)
+#### Option 1: Environment variables (recommended, set once)
 
-Open `.claude/skills/fuck-cdn.md`, find the API key configuration block at the top, and fill in your keys:
+Export the keys in your shell environment - the skill picks them up automatically on every run:
 
+```bash
+export SHODAN_API_KEY="your key"
+export FOFA_EMAIL="your email"
+export FOFA_API_KEY="your key"
+export CENSYS_API_ID="your ID"
+export CENSYS_API_SECRET="your secret"
+export SECURITYTRAILS_KEY="your key"
+export ZOOMEYE_API_KEY="your key"
+export QUAKE_API_KEY="your key"
+export HUNTER_API_KEY="your key"
+export VIRUSTOTAL_KEY="your key"
 ```
-SHODAN_API_KEY     = "your key"
-FOFA_EMAIL         = "your email"
-FOFA_API_KEY       = "your key"
-CENSYS_API_ID      = "your ID"
-CENSYS_API_SECRET  = "your secret"
-SECURITYTRAILS_KEY = "your key"
-ZOOMEYE_API_KEY    = "your key"
-QUAKE_API_KEY      = "your key"
-HUNTER_API_KEY     = "your key"
-VIRUSTOTAL_KEY     = "your key"
-```
 
-Once filled in they're used automatically on every invocation - no need to re-enter.
+(Persist them in your `~/.bashrc` / `~/.zshrc` / PowerShell profile if you want them always available.)
 
-> **Security note:** If your project is a public repo, **do not commit a skill file containing keys**. Add `.claude/skills/fuck-cdn.md` to `.gitignore`, or only fill in keys in a local / global install (`~/.claude/skills/`).
+> **Security note:** Never write keys into the skill file or commit them to git. Keys are only ever read from the environment or accepted ad hoc in conversation.
 
 #### Option 2: Provide ad hoc in the conversation
 
