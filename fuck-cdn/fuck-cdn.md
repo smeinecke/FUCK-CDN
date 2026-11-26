@@ -256,6 +256,12 @@ except: pass
 
 从 CT 日志发现的子域名，逐个做 DNS 查询，找非 CDN 的。
 
+**SAN 挖掘**：除了主机名列表，还要检查证书的 SAN 字段和签发者：
+
+- 源站自签发的证书（Let's Encrypt 等）SAN 常直接包含 `origin.`、`direct.`、`backend.`、`real.` 这类直连主机名 - 而 CDN 签发的证书一般只含 `*.domain` 通配
+- 签发者特征：`Cloudflare Origin Certificate` / `Cloudflare Inc ECC CA-3` = CF Origin CA 证书，只会部署在源站上 - 在 crt.sh 搜到这个签发者 + 域名，说明存在源站侧证书
+- 反之 `Google Trust Services`（CF）、`Let's Encrypt` 经 CDN 代签的证书在边缘也持有，不能区分
+
 ### P1-3：高优先级子域名枚举
 
 ```bash
@@ -480,6 +486,32 @@ echo "$PAGE" | grep -oE '(src|href)="https?://[^"]*"'
 
 # 查找唯一关键字（版权声明、特殊 ID 等）
 echo "$PAGE" | grep -oiE '(copyright|powered by|generator)[^<]*'
+```
+
+### P2-6：ASN / 网段反查（最强缩小范围法）
+
+思路：目标换过 IP 但通常没换"家" - 历史 IP 或同组织域名解析出的 IP 所在的 ASN/网段，大概率仍包含现在的源站。
+
+```bash
+# 1. 由历史 IP 找组织 ASN
+curl -s "https://ipinfo.io/<historical_ip>/json" | grep -E '"(org|asn)"'
+# whois <historical_ip> | grep -iE '(netname|orgname|origin)'
+
+# 2. 列出该 ASN 的全部网段
+# WebFetch: https://bgp.he.net/AS<asn>
+# curl -s "https://api.bgpview.io/asn/<asn>/prefixes"
+
+# 3. 在空间搜索引擎中做 网段 AND 证书 的交集查询（命中率极高）
+# Censys:
+curl -s -u "${CENSYS_API_ID}:${CENSYS_API_SECRET}" \
+  "https://search.censys.io/api/v2/hosts/search?q=services.tls.certificates.leaf_data.subject.common_name%3A<root_domain>%20and%20autonomous_system.asn%3A<asn>&per_page=50"
+
+# Shodan:
+curl -s "https://api.shodan.io/shodan/host/search?key=${SHODAN_API_KEY}&query=ssl.cert.subject.CN:%22<root_domain>%22%20asn:<asn>"
+
+# FOFA:
+Q=$(echo -n 'cert="<root_domain>" && asn="<asn>"' | base64)
+curl -s "https://fofa.info/api/v1/search/all?email=${FOFA_EMAIL}&key=${FOFA_API_KEY}&qbase64=${Q}&size=100"
 ```
 
 ---
@@ -1140,6 +1172,31 @@ nslookup <target> 208.67.222.222
 # 对比国内 DNS (114.114.114.114) 结果是否不同
 ```
 
+### P4-10：服务端外联回连（功能触发）
+
+**原理**：很多网站功能会让源站主动向外部发起请求 - 只要让它访问你控制的地址，回连的来源 IP 就是源站（或至少是不经 CDN 的出口）。这是实战中命中率最高的方法之一。
+
+```bash
+# 1. 先准备一个回连监听器（任选）：
+#    - 自有服务器: nc -lvnp 80 / python3 -m http.server 看访问日志
+#    - interactsh / burp collaborator / requestbin 等在线 canary
+
+# 2. 在目标上寻找会触发服务端外联的功能：
+#    - "通过 URL 上传头像/图片"、"远程图片抓取"
+#    - RSS 订阅导入、播客订阅
+#    - Webhook / 回调地址配置（通知、CI、支付回调）
+#    - 链接预览 / URL 解析 / oEmbed（发帖粘贴 URL 自动展开）
+#    - 在线翻译、网站截图、PDF 导出生成
+#    - XML-RPC pingback（WordPress: POST /xmlrpc.php）
+#    - 探活/监控类功能（填一个 URL 让它帮你"检测"）
+
+# 3. 在这些功能的 URL 字段填入 http://<your_listener>/test 并触发
+# 4. 查看监听器日志 - 来源 IP 即源站出口 IP
+#    注意：若回连来自第三方 worker（如 serverless 函数），记录下来做 ASN 比对
+```
+
+**注意**：此方法需要目标提供这类功能且通常要注册账号，属于需要用户操作的半自动步骤 - 使用时需明确获得目标授权。
+
 ---
 
 ## 验证阶段（对每个候选 IP 执行）
@@ -1219,10 +1276,21 @@ curl -sI -m 5 -k https://$CANDIDATE | head -10
 
 echo "=== With Host header ==="
 curl -sI -m 5 -k --resolve <target>:443:$CANDIDATE https://<target> | head -10
+
+# 响应体比对（成本最低的强证据）
+echo "=== Body diff: CDN vs candidate ==="
+CDN_BODY=$(curl -s -m 10 https://<target> | sha256sum | awk '{print $1}')
+CAND_BODY=$(curl -s -m 10 -k --resolve <target>:443:$CANDIDATE https://<target> | sha256sum | awk '{print $1}')
+echo "CDN body hash:       $CDN_BODY"
+echo "Candidate body hash: $CAND_BODY"
+# 哈希相同 → 同一后端（强证据）；不同也别急着排除 - 动态页面可对比 title/favicon
+curl -s -m 5 -k --resolve <target>:443:$CANDIDATE https://<target>/favicon.ico -o /tmp/cand_fav.ico
+# 与 P2-2 算出的 favicon mmh3 比对
 ```
 
 **源站特征**：直连返回 `Server: nginx/apache/IIS`（非 CDN 标识）
 **CDN 特征**：直连返回 CDN 专属标识（`TencentEdgeOne` / `cloudflare` / `Tengine` 等）
+**Body 比对**：`--resolve` 指向候选 IP 后响应体与真实站点一致 = 强佐证（A 级）；返回 CDN 错误页/挑战页 = CDN 节点，排除
 
 ### V-3：IP 归属与域名反查
 
