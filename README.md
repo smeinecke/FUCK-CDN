@@ -1,17 +1,17 @@
 # FUCK-CDN
 
-**穷尽一切手段，扒光 CDN 的底裤，找到真实 IP。**
+**Use every means necessary to strip the CDN bare and find the real IP.**
 
-一个为 [Claude Code](https://claude.ai/code) 打造的自动化 CDN 源站溯源技能（Skill）。输入目标域名，自动按优先级执行 40+ 种 OSINT 方法，构建证据链，输出最终判定。
+An automated CDN origin-tracing skill built for [Claude Code](https://claude.ai/code). Feed it a target domain and it automatically executes 40+ OSINT methods in priority order, builds an evidence chain, and outputs a final verdict.
 
 ```
 ╔══════════════════════════════════════════════════╗
-║  真实 IP:  103.***.**.32                        ║
-║  置信度:  确定 (95%+)                            ║
-║  归属地:  中国广东深圳 · 电信                     ║
-║  证据链:  [S] SSL证书精确匹配                    ║
-║          [A] 历史DNS记录确认                     ║
-║          [A] HTTP行为差异验证                     ║
+║  Real IP:    103.***.**.32                      ║
+║  Confidence: Confirmed (95%+)                    ║
+║  Location:   Shenzhen, Guangdong, China - CT     ║
+║  Evidence:   [S] SSL cert exact match            ║
+║              [A] Historical DNS confirmation     ║
+║              [A] HTTP behavior diff verification ║
 ╚══════════════════════════════════════════════════╝
 
 ```
@@ -20,25 +20,25 @@
 
 ---
 
-## 它能做什么
+## What it does
 
-无论目标藏在哪家 CDN 后面——Cloudflare、腾讯 EdgeOne、阿里云、AWS CloudFront、Akamai、Fastly、Azure、Imperva、Sucuri、华为云、网宿、百度云，**乃至任何不在名单里的未知 CDN**——FUCK-CDN 都会按成本从低到高依次尝试：
+No matter which CDN the target hides behind - Cloudflare, Tencent EdgeOne, Alibaba Cloud, AWS CloudFront, Akamai, Fastly, Azure, Imperva, Sucuri, Huawei Cloud, Wangsu, Baidu Cloud, **or any unknown CDN not on the list** - FUCK-CDN tries methods in order of increasing cost:
 
-| 优先级 | 方法 | Token 成本 |
+| Priority | Methods | Token cost |
 |:---:|---|:---:|
-| **P0** | SPF/MX/TXT 记录泄露、IPv6 直连、历史 DNS 回溯 | 极低 |
-| **P1** | SSL 证书序列号精确比对、子域名枚举、HTTP Server 头行为差异分析 | 中 |
-| **P2** | Shodan / FOFA / Censys / ZoomEye / Quake / Hunter 空间搜索、Favicon Hash、全端口扫描 | 较高 |
-| **P3** | 邮件头溯源、JS 源码审计、同组织域名关联、GA/AdSense ID 反查、CDN 特定绕过 | 高 |
-| **P4** | 深度挖掘：Web Archive 考古、源码配置审计、被动情报、云厂商元数据、WAF 穿透、时间维度攻击、社工辅助、网络拓扑推断 | 极高 |
+| **P0** | SPF/MX/TXT record leaks, IPv6 direct connect, historical DNS backtracking | Minimal |
+| **P1** | SSL cert serial exact match, subdomain enumeration, HTTP Server-header behavior analysis | Medium |
+| **P2** | Shodan / FOFA / Censys / ZoomEye / Quake / Hunter space-search engines, favicon hash, full port scan | Higher |
+| **P3** | Email header tracing, JS source audit, same-organization domain correlation, GA/AdSense ID reverse lookup, CDN-specific bypass | High |
+| **P4** | Deep digging: Web Archive archaeology, source/config audit, passive intel, cloud metadata, WAF penetration, time-dimension attacks, social-assisted intel, network topology inference | Extreme |
 
-**P0 命中就收工，不浪费一个 Token。** 没命中才升级到下一级。P0-P3 + CDN 特定/通用绕过全部失败？P4 会穷尽一切非常规手段死磕到底。找到候选 IP 后自动进入验证阶段——SSL 证书比对 + HTTP 行为对比 + IP 反查——三重交叉验证，给出置信度评级。
+**Stop as soon as P0 hits - don't waste a single token.** Only escalate to the next tier on a miss. If P0-P3 plus CDN-specific/generic bypasses all fail, P4 exhausts every unconventional method to the bitter end. Once a candidate IP is found, it automatically enters the verification stage - SSL cert comparison + HTTP behavior comparison + IP reverse lookup - a triple cross-check that produces a confidence rating.
 
 ---
 
-## 安装
+## Installation
 
-### 方式一：克隆整个项目（推荐）
+### Option 1: Clone the whole project (recommended)
 
 ```bash
 git clone <repo_url> FUCK-CDN
@@ -46,258 +46,258 @@ cd FUCK-CDN
 claude
 ```
 
-克隆后直接在项目目录启动 Claude Code，技能自动加载。
+After cloning, start Claude Code inside the project directory - the skill loads automatically.
 
-### 方式二：只装技能文件
+### Option 2: Install just the skill file
 
-如果你已有自己的项目，只需把技能文件复制进去：
+If you already have your own project, just copy the skill file into it:
 
 ```bash
-# 在你的项目根目录执行
+# Run in your project root
 mkdir -p .claude/skills
 curl -o .claude/skills/fuck-cdn.md \
   <repo_raw_url>/.claude/skills/fuck-cdn.md
 ```
 
-或者手动操作：
+Or do it manually:
 
-1. 下载 `.claude/skills/fuck-cdn.md`
-2. 放到你项目的 `.claude/skills/` 目录下（没有就新建）
-3. 在项目目录启动 Claude Code
+1. Download `.claude/skills/fuck-cdn.md`
+2. Place it in your project's `.claude/skills/` directory (create it if needed)
+3. Start Claude Code in the project directory
 
-### 方式三：全局安装（所有项目可用）
+### Option 3: Global install (available in all projects)
 
 ```bash
-# 放到用户级 skills 目录，所有项目共享
+# Put it in the user-level skills directory, shared by all projects
 mkdir -p ~/.claude/skills
 cp .claude/skills/fuck-cdn.md ~/.claude/skills/
 ```
 
-### 验证安装
+### Verify the install
 
-启动 Claude Code 后输入 `/` 查看可用技能列表，应能看到 `fuck-cdn`。
+After starting Claude Code, type `/` to list available skills - you should see `fuck-cdn`.
 
 ---
 
-## 使用
+## Usage
 
-### 基本用法
+### Basic usage
 
-在 Claude Code 中直接调用：
+Invoke directly in Claude Code:
 
 ```
 /fuck-cdn example.com
 ```
 
-或者用自然语言：
+Or use natural language:
 
 ```
-帮我查 example.com 的真实IP
+Find the real IP of example.com
 ```
 
-### API Key 配置
+### API key configuration
 
-有两种方式配置 API Key：
+There are two ways to configure API keys:
 
-#### 方式一：直接编辑 Skill 文件（推荐，一劳永逸）
+#### Option 1: Edit the skill file directly (recommended, set once)
 
-打开 `.claude/skills/fuck-cdn.md`，找到顶部的 API Key 配置区，把你的 Key 填进去：
-
-```
-SHODAN_API_KEY     = "你的Key"
-FOFA_EMAIL         = "你的邮箱"
-FOFA_API_KEY       = "你的Key"
-CENSYS_API_ID      = "你的ID"
-CENSYS_API_SECRET  = "你的Secret"
-SECURITYTRAILS_KEY = "你的Key"
-ZOOMEYE_API_KEY    = "你的Key"
-QUAKE_API_KEY      = "你的Key"
-HUNTER_API_KEY     = "你的Key"
-VIRUSTOTAL_KEY     = "你的Key"
-```
-
-填好后每次调用自动使用，无需重复输入。
-
-> **安全提示**：如果你的项目是公开仓库，**不要提交含 Key 的 skill 文件**。建议将 `.claude/skills/fuck-cdn.md` 加入 `.gitignore`，或只在本地 / 全局安装（`~/.claude/skills/`）中填写 Key。
-
-#### 方式二：对话中临时提供
-
-在对话中直接告诉 Claude 你的 Key，仅在当前会话内存中使用，不写入任何文件：
+Open `.claude/skills/fuck-cdn.md`, find the API key configuration block at the top, and fill in your keys:
 
 ```
-我的 Shodan key 是 xxxx，FOFA 邮箱是 xxx key 是 xxx
-帮我查 example.com 的真实IP
+SHODAN_API_KEY     = "your key"
+FOFA_EMAIL         = "your email"
+FOFA_API_KEY       = "your key"
+CENSYS_API_ID      = "your ID"
+CENSYS_API_SECRET  = "your secret"
+SECURITYTRAILS_KEY = "your key"
+ZOOMEYE_API_KEY    = "your key"
+QUAKE_API_KEY      = "your key"
+HUNTER_API_KEY     = "your key"
+VIRUSTOTAL_KEY     = "your key"
 ```
 
-#### 支持的平台
+Once filled in they're used automatically on every invocation - no need to re-enter.
 
-| 平台 | Key 格式 | 免费额度 | 用途 |
+> **Security note:** If your project is a public repo, **do not commit a skill file containing keys**. Add `.claude/skills/fuck-cdn.md` to `.gitignore`, or only fill in keys in a local / global install (`~/.claude/skills/`).
+
+#### Option 2: Provide ad hoc in the conversation
+
+Tell Claude your keys directly in chat - they're used only in the current session's memory and never written to any file:
+
+```
+My Shodan key is xxxx, my FOFA email is xxx and key is xxx
+Find the real IP of example.com
+```
+
+#### Supported platforms
+
+| Platform | Key format | Free tier | Purpose |
 |---|---|---|---|
-| [Shodan](https://shodan.io) | `SHODAN_API_KEY` | 注册即有 | 按证书/favicon/标题搜索持有相同特征的 IP |
-| [FOFA](https://fofa.info) | `FOFA_EMAIL` + `FOFA_API_KEY` | 注册即有 | icon_hash、证书、body 关键字搜索 |
-| [Censys](https://search.censys.io) | `CENSYS_API_ID` + `CENSYS_API_SECRET` | 注册即有 | 证书指纹 SHA256 精确搜索 |
-| [SecurityTrails](https://securitytrails.com) | `SECURITYTRAILS_KEY` | 免费 50次/月 | 历史 DNS 记录、子域名枚举 |
-| [ZoomEye](https://www.zoomeye.org) | `ZOOMEYE_API_KEY` | 注册即有 | 证书、标题搜索 |
-| [360 Quake](https://quake.360.net) | `QUAKE_API_KEY` | 注册即有 | 证书搜索 |
-| [鹰图 Hunter](https://hunter.qianxin.com) | `HUNTER_API_KEY` | 注册即有 | 证书搜索 |
-| [VirusTotal](https://www.virustotal.com) | `VIRUSTOTAL_KEY` | 免费 500次/天 | 解析历史、子域名枚举 |
+| [Shodan](https://shodan.io) | `SHODAN_API_KEY` | Included on signup | Find IPs with the same cert / favicon / title |
+| [FOFA](https://fofa.info) | `FOFA_EMAIL` + `FOFA_API_KEY` | Included on signup | icon_hash, cert, body keyword search |
+| [Censys](https://search.censys.io) | `CENSYS_API_ID` + `CENSYS_API_SECRET` | Included on signup | Exact cert fingerprint SHA256 search |
+| [SecurityTrails](https://securitytrails.com) | `SECURITYTRAILS_KEY` | 50 queries/mo free | Historical DNS records, subdomain enumeration |
+| [ZoomEye](https://www.zoomeye.org) | `ZOOMEYE_API_KEY` | Included on signup | Cert, title search |
+| [360 Quake](https://quake.360.net) | `QUAKE_API_KEY` | Included on signup | Cert search |
+| [Hunter (Qianxin)](https://hunter.qianxin.com) | `HUNTER_API_KEY` | Included on signup | Cert search |
+| [VirusTotal](https://www.virustotal.com) | `VIRUSTOTAL_KEY` | 500 queries/day free | Resolution history, subdomain enumeration |
 
-**没有任何 Key 也能用。** P0 和 P1 阶段的所有方法（历史 DNS、证书比对、子域名枚举、HTTP 行为分析）不需要 Key，命中率已经很高。Key 的价值在 P2 阶段——空间搜索引擎能大幅提升对高防目标的命中率。
+**Works without any keys.** All P0 and P1 methods (historical DNS, cert comparison, subdomain enumeration, HTTP behavior analysis) need no keys and already have a high hit rate. Keys pay off at P2 - space-search engines dramatically improve hit rate against hardened targets.
 
 ---
 
-## 覆盖的 CDN
+## Covered CDNs
 
-不只是识别，每家 CDN 都有**专属绕过方法**：
+Not just detection - each CDN gets a **dedicated bypass method**:
 
-| CDN | 识别 | 专属绕过 |
+| CDN | Detection | Dedicated bypass |
 |---|:---:|---|
-| Cloudflare | ✅ | 非代理端口直达、CrimeFlare 数据库、direct 子域名 |
-| 腾讯 EdgeOne | ✅ | 网络层拦截识别、CVM 网段特征、证书同步机制 |
-| 阿里云 CDN/DCDN | ✅ | 回源 Host 差异、ECS 网段、OSS/FC 判断 |
-| AWS CloudFront | ✅ | S3 Bucket 源站、ALB 域名、AWS IP 段筛选 |
-| Akamai | ✅ | SureRoute 测试对象、Ghost 调试头、Staging 网络 |
-| Azure CDN/Front Door | ✅ | Azure VM 域名、health probe 泄露 |
-| Fastly | ✅ | Anycast 特征、X-Served-By 泄露、Shield 区域 |
-| Imperva/Incapsula | ✅ | 回源不验证 Host、X-Iinfo 泄露 |
-| Sucuri WAF | ✅ | 非标准端口直达、历史 DNS 高泄露率 |
-| 华为云 CDN | ✅ | X-HW-Via 调试头、ECS 网段 |
-| 网宿 CDN | ✅ | 运营商网段特征、历史 DNS |
-| 百度云 CDN | ✅ | BCH/BOS 源站、高泄露率 |
-| CDN77 / KeyCDN / StackPath | ✅ | 通用方法 |
-| Vercel / Netlify | ✅ | 通用方法 |
-| 加速乐 / 云盾 / 安全宝 | ✅ | 通用方法 |
-| **其他 / 未知 CDN** | ✅ | **通用兜底流程**：自动识别 CDN 类型 → 非标端口扫描 → 协议层绕过 → EDNS 绕过 → 空间搜索引擎交叉验证 |
+| Cloudflare | ✅ | Non-proxied port direct access, CrimeFlare database, direct subdomain |
+| Tencent EdgeOne | ✅ | Network-layer block detection, CVM netblock traits, cert sync mechanism |
+| Alibaba Cloud CDN/DCDN | ✅ | Origin-fetch Host difference, ECS netblocks, OSS/FC detection |
+| AWS CloudFront | ✅ | S3 bucket origin, ALB domain, AWS IP-range filtering |
+| Akamai | ✅ | SureRoute test object, Ghost debug headers, staging network |
+| Azure CDN/Front Door | ✅ | Azure VM domains, health probe leaks |
+| Fastly | ✅ | Anycast traits, X-Served-By leak, Shield region |
+| Imperva/Incapsula | ✅ | Origin fetch doesn't verify Host, X-Iinfo leak |
+| Sucuri WAF | ✅ | Non-standard port direct access, high historical-DNS leak rate |
+| Huawei Cloud CDN | ✅ | X-HW-Via debug header, ECS netblocks |
+| Wangsu CDN | ✅ | ISP netblock traits, historical DNS |
+| Baidu Cloud CDN | ✅ | BCH/BOS origins, high leak rate |
+| CDN77 / KeyCDN / StackPath | ✅ | Generic methods |
+| Vercel / Netlify | ✅ | Generic methods |
+| Jiasule / Yundun / Anquanbao | ✅ | Generic methods |
+| **Other / unknown CDN** | ✅ | **Generic fallback pipeline**: auto-identify CDN type → non-standard port scan → protocol-layer bypass → EDNS bypass → space-search cross-verification |
 
-> **不在名单里怎么办？** P0-P2 的所有方法（历史 DNS、SSL 证书比对、子域名枚举、空间搜索引擎等）本身就是 CDN 无关的，对任何厂商都有效。CDN 特定绕过只是锦上添花——通用方法失败时的最后手段。即使遇到完全没见过的小众 CDN，skill 也会自动走通用兜底流程：先识别 CDN 类型，再按端口/协议/EDNS 等通用思路绕过。
+> **What if it's not on the list?** All P0-P2 methods (historical DNS, SSL cert comparison, subdomain enumeration, space-search engines, etc.) are CDN-agnostic and work against any vendor. CDN-specific bypasses are a bonus - a last resort when generic methods fail. Even against a completely unfamiliar niche CDN, the skill automatically falls back to the generic pipeline: identify the CDN type first, then bypass via ports/protocols/EDNS and other generic approaches.
 
 ---
 
-## 完整方法清单
+## Complete method list
 
-### DNS 系列
-- SPF/TXT 记录直接泄露源站 IP
-- MX 记录邮件服务器泄露
-- DMARC 报告地址泄露
-- IPv6 AAAA 记录未接 CDN
-- 多 DNS 服务器查询（8 个公共 DNS）
-- 子域名枚举（50+ 高优先级子域名）
-- 通配符检测与绕过
+### DNS series
+- SPF/TXT records leaking origin IP directly
+- MX record mail server leak
+- DMARC report address leak
+- IPv6 AAAA record not behind CDN
+- Multi-resolver DNS queries (8 public DNS servers)
+- Subdomain enumeration (50+ high-priority subdomains)
+- Wildcard detection and bypass
 - DNS Zone Transfer (AXFR)
-- DNSSEC NSEC Walking
-- 权威 DNS 直查
+- DNSSEC NSEC walking
+- Authoritative DNS direct query
 
-### 历史数据系列
-- ipchaxun.com 历史 DNS
-- ip138.com 域名反查
-- ViewDNS.info IP History
-- SecurityTrails 历史记录
-- VirusTotal 解析历史
-- Web Archive 历史快照
+### Historical data series
+- ipchaxun.com historical DNS
+- ip138.com domain reverse lookup
+- ViewDNS.info IP history
+- SecurityTrails historical records
+- VirusTotal resolution history
+- Web Archive historical snapshots
 
-### SSL 证书系列
-- 证书透明度日志 (crt.sh)
-- 证书序列号精确比对（决定性验证）
-- 证书 SHA256 指纹搜索
-- SNI vs 默认证书差异分析
-- SAN 域名发现
+### SSL certificate series
+- Certificate Transparency logs (crt.sh)
+- Cert serial number exact comparison (decisive verification)
+- Cert SHA256 fingerprint search
+- SNI vs default cert difference analysis
+- SAN domain discovery
 
-### 空间搜索引擎系列
-- Shodan（证书 / 标题 / favicon / body hash）
-- FOFA（证书 / icon_hash / 标题 / body 关键字）
-- Censys（证书指纹 / CN / body hash）
-- ZoomEye（证书 / 标题）
-- 360 Quake（证书）
-- 鹰图 Hunter（证书）
+### Space-search engine series
+- Shodan (cert / title / favicon / body hash)
+- FOFA (cert / icon_hash / title / body keywords)
+- Censys (cert fingerprint / CN / body hash)
+- ZoomEye (cert / title)
+- 360 Quake (cert)
+- Hunter (cert)
 
-### HTTP 行为分析系列
-- Server 响应头差异（CDN 标识 vs 真实服务器）
-- 响应头泄露（X-Real-IP / X-Backend-Server / X-Upstream-Addr）
-- CORS 头分析
-- CSP 头分析
-- 多端口扫描（24 个常用端口）
-- SSH / FTP 服务探测
-- WebSocket 探测
+### HTTP behavior analysis series
+- Server response-header differences (CDN identifier vs real server)
+- Response-header leaks (X-Real-IP / X-Backend-Server / X-Upstream-Addr)
+- CORS header analysis
+- CSP header analysis
+- Multi-port scan (24 common ports)
+- SSH / FTP service probing
+- WebSocket probing
 
-### 高级技术系列
-- Favicon mmh3 Hash 反查
-- 网站特征指纹匹配（标题 / body hash / 唯一关键字）
-- 邮件头溯源（注册 / 找回密码触发）
-- 源码审计（phpinfo / .env / JS 中的 API 地址）
-- Google Analytics / AdSense ID 关联
-- 同组织域名关联（WHOIS 反查）
-- /24 邻居扫描
-- CDN 特定绕过（12 家 CDN 专属方法 + 通用兜底流程）
+### Advanced techniques series
+- Favicon mmh3 hash reverse lookup
+- Site fingerprint matching (title / body hash / unique keywords)
+- Email header tracing (triggered via register / password reset)
+- Source code audit (phpinfo / .env / API addresses in JS)
+- Google Analytics / AdSense ID correlation
+- Same-organization domain correlation (WHOIS reverse lookup)
+- /24 neighbor scan
+- CDN-specific bypass (12 dedicated CDN methods + generic fallback)
 
-### P4 深度挖掘系列（穷尽一切手段）
-- Web Archive 时间线考古（历史快照资源引用分析）
-- 源码与配置文件深度审计（40+ 敏感路径探测、JS/HTML 中 IP 提取、WebSocket 地址）
-- 被动情报聚合（DNSDumpster / ThreatCrowd / AlienVault OTX / RiskIQ / URLScan.io）
-- 云厂商元数据探测（AWS / Azure / GCP / 腾讯云 / 阿里云内部域名拼接）
-- WAF 穿透（HTTP 方法绕过、路径混淆、Host 头注入、X-Forwarded-For 欺骗、大请求体绕过）
-- 时间维度攻击（SSL 证书续期窗口、CDN 配置变更监控、新子域名监控）
-- 社工辅助情报（GitHub/GitLab 代码搜索、Pastebin 泄露、搜索引擎缓存、安全报告）
-- 网络拓扑推断（Traceroute / MTR 分析、TCP 指纹比对、地域差异利用）
+### P4 deep-digging series (exhaust every means)
+- Web Archive timeline archaeology (historical snapshot resource-reference analysis)
+- Deep source & config audit (40+ sensitive path probes, IP extraction from JS/HTML, WebSocket addresses)
+- Passive intel aggregation (DNSDumpster / ThreatCrowd / AlienVault OTX / RiskIQ / URLScan.io)
+- Cloud-vendor metadata probing (AWS / Azure / GCP / Tencent Cloud / Alibaba Cloud internal-domain stitching)
+- WAF penetration (HTTP method bypass, path obfuscation, Host header injection, X-Forwarded-For spoofing, large-request-body bypass)
+- Time-dimension attacks (SSL cert renewal window, CDN config change monitoring, new subdomain monitoring)
+- Social-assisted intel (GitHub/GitLab code search, Pastebin leaks, search engine caches, security reports)
+- Network topology inference (traceroute / MTR analysis, TCP fingerprint comparison, geographic-difference exploitation)
 
-### 辅助验证系列
-- WHOIS 查询
-- ICP 备案查询
-- IP 归属地 / 运营商查询
-- IP 反查域名绑定历史
-- CDN ASN 排除
+### Auxiliary verification series
+- WHOIS lookup
+- ICP filing lookup
+- IP geolocation / ISP lookup
+- IP reverse domain-binding history
+- CDN ASN exclusion
 
 ---
 
-## 验证机制
+## Verification mechanism
 
-找到候选 IP 不算完。FUCK-CDN 有完整的验证流水线：
+Finding a candidate IP isn't the end. FUCK-CDN has a complete verification pipeline:
 
 ```
-候选 IP
+Candidate IP
   │
-  ├─ V-1: SSL 证书序列号是否与 CDN 一致？
-  │       └─ 默认证书是否是另一个域名的？（源站多虚拟主机特征）
+  ├─ V-1: Does the SSL cert serial match the CDN's?
+  │       └─ Is the default cert for a different domain? (multi-vhost origin trait)
   │
-  ├─ V-2: 直连 Server 头是 nginx/apache 还是 CDN 标识？
+  ├─ V-2: Does direct connect show nginx/apache Server header or a CDN identifier?
   │
-  ├─ V-3: IP 反查是否有目标域名的绑定记录？
+  ├─ V-3: Does IP reverse lookup show binding records for the target domain?
   │
-  └─ V-4: SSH/FTP 端口是否开放？（CDN 节点不开这些）
+  └─ V-4: Are SSH/FTP ports open? (CDN nodes don't run these)
          │
          ▼
-    证据评级: S(决定性) / A(强佐证) / B(佐证) / C(弱线索) / X(已排除)
+    Evidence grade: S(decisive) / A(strong) / B(supporting) / C(weak) / X(excluded)
          │
          ▼
-    置信度: 确定(95%+) / 高度可信(80-95%) / 可能(60-80%) / 猜测(<60%)
+    Confidence: Confirmed(95%+) / Highly likely(80-95%) / Probable(60-80%) / Guess(<60%)
          │
          ▼
     ╔═══════════════════════════════════╗
-    ║  真实 IP: x.x.x.x               ║
-    ║  置信度: 确定 (95%+)              ║
+    ║  Real IP:    x.x.x.x              ║
+    ║  Confidence: Confirmed (95%+)     ║
     ╚═══════════════════════════════════╝
 ```
 
 ---
 
-## 跨平台
+## Cross-platform
 
-自动检测运行环境并适配：
+Automatically detects the runtime environment and adapts:
 
 | | Windows | Linux / macOS |
 |---|:---:|:---:|
-| DNS 查询 | `nslookup` | `nslookup` / `dig` / `host` |
-| HTTP 请求 | `curl` (Git Bash) | `curl` |
-| SSL 证书 | `openssl` (Git Bash) | `openssl` |
-| WHOIS | WebFetch 替代 | `whois` |
+| DNS query | `nslookup` | `nslookup` / `dig` / `host` |
+| HTTP request | `curl` (Git Bash) | `curl` |
+| SSL certificate | `openssl` (Git Bash) | `openssl` |
+| WHOIS | WebFetch substitute | `whois` |
 | Python | `python` | `python3` |
-| 临时文件 | `$env:TEMP` | `/tmp` |
+| Temp files | `$env:TEMP` | `/tmp` |
 
 ---
 
-## 实战截图
+## Real-world screenshots
 
 
-### 案例一
+### Case 1
 
 <img width="821" height="1172" alt="2" src="https://github.com/user-attachments/assets/9f263809-f0c9-4654-8ef5-664f75fd000d" />
 <img width="817" height="1164" alt="3" src="https://github.com/user-attachments/assets/1a74c9ba-f8af-4b56-b7e0-d373bdb98fb9" />
@@ -307,13 +307,13 @@ VIRUSTOTAL_KEY     = "你的Key"
 
 ---
 
-## 免责声明
+## Disclaimer
 
-本工具仅用于**授权安全测试**、**网络安全教学**、**CTF 竞赛**等合法场景。使用者应确保已获得目标系统所有者的明确授权。因使用本工具产生的一切法律责任由使用者自行承担。
+This tool is intended only for **authorized security testing**, **security education**, **CTF competitions**, and other lawful scenarios. Users must ensure they have explicit authorization from the owner of the target system. All legal liability arising from use of this tool is borne by the user.
 
 ---
 
 
-## 联系方式
+## Contact
 
-作者：0xShe 公众号：安全社 官网：sbbbb.cn
+Author: 0xShe · WeChat Official Account: 安全社 · Website: sbbbb.cn
