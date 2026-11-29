@@ -65,6 +65,8 @@ export ZOOMEYE_API_KEY=""
 export QUAKE_API_KEY=""
 export HUNTER_API_KEY=""
 export VIRUSTOTAL_KEY=""
+export NETLAS_API_KEY=""        # app.netlas.io 注册免费给 key
+export CRIMINALIP_KEY=""        # criminalip.io 免费层
 ```
 
 检测某个 Key 是否可用：`[ -n "$SHODAN_API_KEY" ]`（Windows PowerShell：`$env:SHODAN_API_KEY`）。
@@ -501,6 +503,24 @@ curl -s "https://www.virustotal.com/api/v3/domains/<root_domain>/resolutions" \
   -H "x-apikey: ${VIRUSTOTAL_KEY}"
 ```
 
+#### Netlas（NETLAS_API_KEY；Spyse 后继，部分接口匿名可用）
+
+```bash
+# whois 系接口实测匿名可用（无需 key）：
+curl -s "https://app.netlas.io/api/whois_ip/?q=<candidate_ip>"
+# 搜索系接口需要 key（注册免费给）：
+curl -s "https://app.netlas.io/api/responses/?q=cert.subject.common_name:<root_domain>" \
+  -H "X-Api-Key: ${NETLAS_API_KEY}"
+```
+
+#### Criminal IP（需要 CRIMINALIP_KEY，AI 驱动 IP 搜索引擎，免费层）
+
+```bash
+curl -s "https://api.criminalip.io/v1/asset/ip/report?ip=<candidate_ip>" \
+  -H "x-api-key: ${CRIMINALIP_KEY}"
+# domain search: https://api.criminalip.io/v1/domain/reports?query=<root_domain>
+```
+
 #### 无 Key 时替代方案
 
 ```
@@ -625,6 +645,9 @@ for ip in $(seq 1 254); do
 done
 # 或直接用现成工具：origindive（github.com/jhaxce/origindive，Go 实现，
 # 内置 108+ CDN/WAF 段过滤 + 按 body hash 去重找 unique 响应）
+
+# 大范围先采样：每个 /24 前缀只探 1 个 IP（whereorigin --sample 思路），
+# 命中率高的段再全扫 - 把请求量降 ~256 倍
 ```
 
 ---
@@ -791,6 +814,9 @@ curl -s "https://ipinfo.io/<candidate_ip>/json" | grep -E '"(org|asn|hostname)"'
 # 或：whois -h whois.cymru.com " -v <candidate_ip>"
 
 # Cloudflare 目标专用：官方 IP 段精确匹配（比 ASN 更准）
+# 其他厂商也发布官方段：Fastly api.fastly.com/public-ip-list、
+# Gcore api.gcore.com/cdn/public-net-list、AWS ip-ranges.json、
+# Azure service-tags JSON、GCP _cloud-netblocks TXT（见 P4-4）
 curl -s https://www.cloudflare.com/ips-v4 | python3 -c "
 import sys,ipaddress
 cidr=[l.strip() for l in sys.stdin if l.strip()]

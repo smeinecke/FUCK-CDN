@@ -122,6 +122,8 @@ export ZOOMEYE_API_KEY="your key"
 export QUAKE_API_KEY="your key"
 export HUNTER_API_KEY="your key"
 export VIRUSTOTAL_KEY="your key"
+export NETLAS_API_KEY="your key"      # optional; some whois endpoints work anonymously
+export CRIMINALIP_KEY="your key"      # optional, free tier
 ```
 
 (Persist them in your `~/.bashrc` / `~/.zshrc` / PowerShell profile if you want them always available.)
@@ -149,6 +151,8 @@ Find the real IP of example.com
 | [360 Quake](https://quake.360.net) | `QUAKE_API_KEY` | Included on signup | Cert search |
 | [Hunter (Qianxin)](https://hunter.qianxin.com) | `HUNTER_API_KEY` | Included on signup | Cert search |
 | [VirusTotal](https://www.virustotal.com) | `VIRUSTOTAL_KEY` | 500 queries/day free | Resolution history, subdomain enumeration |
+| [Netlas](https://netlas.io) | `NETLAS_API_KEY` | Free key on signup; whois endpoints work anonymously | Cert/domain search (Spyse successor) |
+| [Criminal IP](https://www.criminalip.io) | `CRIMINALIP_KEY` | Free tier | IP/domain threat search |
 
 **Works without any keys.** All P0 and P1 methods (historical DNS, cert comparison, subdomain enumeration, HTTP behavior analysis) need no keys and already have a high hit rate. Keys pay off at P2 - space-search engines dramatically improve hit rate against hardened targets.
 
@@ -230,6 +234,10 @@ Not just detection - each CDN gets a **dedicated bypass method**:
 - [ZoomEye](https://www.zoomeye.org) (cert / title)
 - [360 Quake](https://quake.360.net) (cert)
 - [Hunter](https://hunter.qianxin.com) (cert)
+- [Netlas](https://netlas.io) (cert/domain, Spyse successor)
+- [Criminal IP](https://www.criminalip.io) (IP/domain)
+- Live vendor range filtering ([Fastly](https://api.fastly.com/public-ip-list) / [Gcore](https://api.gcore.com/cdn/public-net-list) official JSONs, CF ips-v4)
+- Netblock sweep + per-/24 sampling (Host/SNI header probes over small ASN ranges)
 
 ### HTTP behavior analysis series
 - Server response-header differences (CDN identifier vs real server)
