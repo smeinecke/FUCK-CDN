@@ -262,3 +262,29 @@ done
 ```
 
 **注意**：此方法需要目标提供这类功能且通常要注册账号，属于需要用户操作的半自动步骤 - 使用时需明确获得目标授权。
+
+### P4-11：同源 CDN 分发回连（绕过源站 IP 白名单）
+
+**原理**：源站常见加固 = 只允许 CDN 共享 IP 段回源。此时即使找到了源站 IP，
+直连也会失败。但 CDN 的回源 IP 池是全体租户共享的 - 在**同一 CDN 上自建一个
+分发**（自己的 CloudFront distribution / Cloudflare zone），将其源站指向目标源站 IP，
+请求就会从 CDN 自己的 IP 池发出，白名单放行；且因为是你自己的分发，目标分发上
+配置的 WAF/限流/鉴权全部不生效。
+
+```bash
+# 工具：github.com/RyanJarv/cdn-proxy（需自有 AWS/CF 账号）
+#   cdn-proxy cloudfront create → 部署带 Lambda@Edge 的分发
+#   之后用自定义头动态指定回源：
+curl -H 'Cdn-Proxy-Origin: <candidate_ip>' -H 'Cdn-Proxy-Host: <target>' \
+     https://<your_distribution>.cloudfront.net
+# 响应 200 + 与 <target> 相同的内容 → 确认源站且可自由探测其后端
+```
+
+**判定逻辑**：
+- 直连失败但 cert/ASN 匹配 + 经同源 CDN 分发可访问 = **确认源站**（S 级）
+- Cloudflare 限制：免费账号无法任意设 Host 头 → 仅当源站以默认 vhost
+  提供服务时有效；Enterprise 账号可完整控制 Host
+- 前提：需要自有同厂商 CDN 账号（CloudFront / Cloudflare），属于半自动步骤
+
+**合规注意**：仅对授权目标使用。该方法的"确认源站"结论同时验证了
+"源站仅允许 CDN 回源"这一加固配置存在。

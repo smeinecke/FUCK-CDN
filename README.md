@@ -260,6 +260,7 @@ Not just detection - each CDN gets a **dedicated bypass method**:
 - Social-assisted intel (GitHub/GitLab code search, Pastebin leaks, search engine caches, security reports)
 - Network topology inference (traceroute / MTR analysis, TCP fingerprint comparison, geographic-difference exploitation)
 - Server-side callback (avatar-by-URL, RSS import, webhooks, link unfurl, XML-RPC pingback -> controlled listener leaks origin IP)
+- Same-CDN distribution callback ([cdn-proxy](https://github.com/RyanJarv/cdn-proxy)) - defeats origins IP-allowlisted to the CDN's shared range by routing via your own same-vendor distribution
 
 ### Auxiliary verification series
 - WHOIS lookup
