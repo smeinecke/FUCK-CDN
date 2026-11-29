@@ -204,6 +204,8 @@ curl -s -m 10 "https://api.hackertarget.com/hostsearch/?q=<root_domain>"
 ```bash
 nslookup <target>             # CNAME 链 → 识别 CDN 类型
 nslookup <root_domain>        # 根域是否也走 CDN
+# 逐条核对根域的每个 A/AAAA：配置粗糙时 apex 挂多条 A，
+# 其中非 CDN 段的那条往往就是源站（round-robin 泄露，CF-Hero 技巧）
 nslookup -type=NS <root_domain>  # DNS 托管商
 nslookup -type=SOA <root_domain> # 权威 DNS
 ```
@@ -816,7 +818,11 @@ curl -s "https://ipinfo.io/<candidate_ip>/json" | grep -E '"(org|asn|hostname)"'
 # Cloudflare 目标专用：官方 IP 段精确匹配（比 ASN 更准）
 # 其他厂商也发布官方段：Fastly api.fastly.com/public-ip-list、
 # Gcore api.gcore.com/cdn/public-net-list、AWS ip-ranges.json、
-# Azure service-tags JSON、GCP _cloud-netblocks TXT（见 P4-4）
+# Azure service-tags JSON（见 P4-4）
+# 注意：AWS/Azure 只取 CDN 服务段（CLOUDFRONT / AzureFrontDoor 标签），
+# 整份文件含 EC2 等通用段，全量匹配会误杀跑在同云上的真实源站。
+# GCP 无独立 CDN 段 - _cloud-netblocks 是整个 GCP 池，不可用于排除；
+# GCP 前端目标改用 ASN + 特征判定。
 curl -s https://www.cloudflare.com/ips-v4 | python3 -c "
 import sys,ipaddress
 cidr=[l.strip() for l in sys.stdin if l.strip()]
@@ -899,6 +905,8 @@ for ip in $(cat candidates.txt); do
 done  # 只对返回 200/3xx 的 IP 做下面的逐项验证
 
 # 响应体比对（成本最低的强证据）
+# 前置：先确认 CDN 参考页不是挑战页 - <title> 含 "Just a moment"/
+# "Attention Required"/cf-chl 时整个比对失效，须换无挑战路径或浏览器取参考页
 echo "=== Body diff: CDN vs candidate ==="
 CDN_BODY=$(curl -s -m 10 https://<target> | sha256sum | awk '{print $1}')
 CAND_BODY=$(curl -s -m 10 -k --resolve <target>:443:$CANDIDATE https://<target> | sha256sum | awk '{print $1}')
@@ -919,6 +927,11 @@ print('similarity: %.1f%%' % (difflib.SequenceMatcher(None,a,b).quick_ratio()*10
 # >85% = 同源（A 级）；<40% = 不同后端，排除。也可对比 <title>/favicon：
 curl -s -m 5 -k --resolve <target>:443:$CANDIDATE https://<target>/favicon.ico -o /tmp/cand_fav.ico
 # 与 P2-2 算出的 favicon mmh3 比对
+# 注意：通用 favicon（WP 默认/DVWA 等）会误报 - 需结合其他信号
+
+# TLS 指纹注意：curl/python 的 JA3/JA4 可能被 WAF 在 TLS 层拦截
+# （连接被 RST 或握手后 403、HTTP 层无响应）- 换浏览器或
+# curl-impersonate 重试再判失败
 ```
 
 **源站特征**：直连返回 `Server: nginx/apache/IIS`（非 CDN 标识）；
