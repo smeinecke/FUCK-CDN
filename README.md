@@ -160,10 +160,10 @@ Not just detection - each CDN gets a **dedicated bypass method**:
 
 | CDN | Detection | Dedicated bypass |
 |---|:---:|---|
-| Cloudflare | ✅ | Non-proxied port direct access, CloudFlair tooling, direct subdomain |
+| Cloudflare | ✅ | Non-proxied port direct access, [CloudFlair](https://github.com/christophetd/CloudFlair)/[CF-Hero](https://github.com/musana/CF-Hero)/[CloudRecon](https://github.com/intspired/CloudRecon) tooling, direct subdomain |
 | Tencent EdgeOne | ✅ | Network-layer block detection, CVM netblock traits, cert sync mechanism |
 | Alibaba Cloud CDN/DCDN | ✅ | Origin-fetch Host difference, ECS netblocks, OSS/FC detection |
-| AWS CloudFront | ✅ | S3 bucket origin, ALB domain, AWS IP-range filtering |
+| AWS CloudFront | ✅ | S3 bucket origin, ALB domain, [AWS IP-range](https://ip-ranges.amazonaws.com/ip-ranges.json) filtering |
 | Akamai | ✅ | SureRoute test object, Ghost debug headers, staging network |
 | Azure CDN/Front Door | ✅ | Azure VM domains, health probe leaks |
 | Fastly | ✅ | Anycast traits, X-Served-By leak, Shield region |
@@ -189,7 +189,7 @@ Not just detection - each CDN gets a **dedicated bypass method**:
 - DMARC report address leak
 - IPv6 AAAA record not behind CDN
 - Resolver fallback selection (CN-friendly: 223.5.5.5 / 114.114.114.114 / 1.1.1.1)
-- Multi-resolver DNS queries (8 public DNS servers, P4-9 regional-diff test)
+- Multi-location & multi-resolver DNS queries ([check-host.net](https://check-host.net), [whatsmydns.net](https://www.whatsmydns.net), 8 public resolvers)
 - Subdomain enumeration (50+ high-priority subdomains)
 - Explicit wildcard-DNS test before enumeration
 - DNS Zone Transfer (AXFR)
@@ -197,16 +197,16 @@ Not just detection - each CDN gets a **dedicated bypass method**:
 - Authoritative DNS direct query
 
 ### Historical data series
-- ipchaxun.com historical DNS
-- ip138.com domain reverse lookup
-- rapiddns.io DNS records
-- ViewDNS.info IP history
-- SecurityTrails historical records
-- VirusTotal resolution history
-- Web Archive historical snapshots
+- [ipchaxun.com](https://ipchaxun.com) historical DNS
+- [ip138.com](https://ip138.com) domain reverse lookup
+- [rapiddns.io](https://rapiddns.io) DNS records
+- [ViewDNS.info](https://viewdns.info) IP history
+- [SecurityTrails](https://securitytrails.com) historical records
+- [VirusTotal](https://www.virustotal.com) resolution history
+- [Web Archive](https://web.archive.org) historical snapshots
 
 ### SSL certificate series
-- Certificate Transparency logs (crt.sh with certspotter fallback)
+- Certificate Transparency logs ([crt.sh](https://crt.sh) with [certspotter](https://sslmate.com/certspotter) fallback)
 - Cert serial number exact comparison (decisive verification)
 - Cert SHA256 fingerprint search
 - SNI vs default cert difference analysis
@@ -214,13 +214,13 @@ Not just detection - each CDN gets a **dedicated bypass method**:
 - Cloudflare Origin CA cert detection (cert proves origin existence)
 
 ### Space-search engine series
-- Shodan (cert / title / favicon / body hash)
-- FOFA (cert / icon_hash / title / body keywords)
-- Censys (cert fingerprint / CN / body hash; legacy v2 + Platform v3)
-- ASN/netblock pivot (historical IP -> ASN -> cert x ASN queries via RIPEstat/ipctl)
-- ZoomEye (cert / title)
-- 360 Quake (cert)
-- Hunter (cert)
+- [Shodan](https://shodan.io) (cert / title / favicon / body hash)
+- [FOFA](https://fofa.info) (cert / icon_hash / title / body keywords)
+- [Censys](https://search.censys.io) (cert fingerprint / CN / body hash; legacy v2 + Platform v3)
+- ASN/netblock pivot (historical IP -> ASN -> cert x ASN queries via [RIPEstat](https://stat.ripe.net)/[ipctl](https://ipctl.io))
+- [ZoomEye](https://www.zoomeye.org) (cert / title)
+- [360 Quake](https://quake.360.net) (cert)
+- [Hunter](https://hunter.qianxin.com) (cert)
 
 ### HTTP behavior analysis series
 - Server response-header differences (CDN identifier vs real server)
@@ -244,8 +244,8 @@ Not just detection - each CDN gets a **dedicated bypass method**:
 ### P4 deep-digging series (exhaust every means)
 - Web Archive timeline archaeology (historical snapshot resource-reference analysis)
 - Deep source & config audit (40+ sensitive path probes, IP extraction from JS/HTML, WebSocket addresses)
-- Passive intel aggregation (DNSDumpster / AlienVault OTX / Mnemonic pDNS / Pulsedive / BGP Toolkit / URLScan.io / Netcraft)
-- Cloud-vendor metadata probing (AWS / Azure / GCP / Tencent Cloud / Alibaba Cloud internal-domain stitching)
+- Passive intel aggregation ([DNSDumpster](https://dnsdumpster.com) / [AlienVault OTX](https://otx.alienvault.com) / [Mnemonic pDNS](https://api.mnemonic.no) / [Pulsedive](https://pulsedive.com) / [BGP Toolkit](https://bgp.he.net) / [URLScan.io](https://urlscan.io) / [Netcraft](https://netcraft.com) / [BuiltWith](https://builtwith.com))
+- Cloud-vendor metadata probing (AWS / Azure / GCP / Tencent Cloud / Alibaba Cloud internal-domain stitching; [AWS ip-ranges](https://ip-ranges.amazonaws.com/ip-ranges.json), [Azure service tags](https://www.microsoft.com/en-us/download/details.aspx?id=56519), GCP netblocks)
 - WAF penetration (HTTP method bypass, path obfuscation, Host header injection, X-Forwarded-For spoofing, large-request-body bypass)
 - Time-dimension attacks (SSL cert renewal window, CDN config change monitoring, new subdomain monitoring)
 - Social-assisted intel (GitHub/GitLab code search, Pastebin leaks, search engine caches, security reports)
@@ -254,10 +254,10 @@ Not just detection - each CDN gets a **dedicated bypass method**:
 
 ### Auxiliary verification series
 - WHOIS lookup
-- ICP filing lookup
-- IP geolocation / ISP lookup
+- [ICP filing](https://beian.miit.gov.cn) lookup
+- IP geolocation / ISP lookup ([ipinfo.io](https://ipinfo.io), [ipchaxun](https://ipchaxun.com))
 - IP reverse domain-binding history
-- CDN ASN exclusion + Cloudflare official IP-range check
+- CDN ASN exclusion + Cloudflare official [IP-range check](https://www.cloudflare.com/ips-v4)
 - PTR record analysis (vendor-named = CDN edge)
 
 ---
