@@ -650,6 +650,11 @@ done
 
 # 大范围先采样：每个 /24 前缀只探 1 个 IP（whereorigin --sample 思路），
 # 命中率高的段再全扫 - 把请求量降 ~256 倍
+
+# 5. 免扫段捷径：整段喂 rapiddns sameip，先问"这段上已索引哪些域名"
+# Fetch: https://rapiddns.io/sameip/<cidr>?full=1  （支持 /24 等前缀，免 Key）
+#   返回该网段上所有已索引域名 - 出现 *.<root_domain> 直接命中源站邻居/本体，
+#   命中后的域名再 A 解析取 IP，比逐 IP Host 扫省数量级请求
 ```
 
 ---
