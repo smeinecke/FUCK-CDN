@@ -508,6 +508,12 @@ curl -s "https://www.virustotal.com/api/v3/domains/<root_domain>/resolutions" \
 # Search: site:search.censys.io "<root_domain>"
 # Search: fofa.info "<root_domain>" cert
 # Fetch: https://www.shodan.io/search?query=ssl.cert.subject.CN%3A<root_domain>
+
+# LeakIX - 免 Key 暴露面搜索（对源站特别有效：索引非标端口上的暴露服务，
+# 源站的 :8080/SSH/随机端口服务即使 443 走 CDN 也会被收录）
+# Fetch: https://leakix.net/domain/<root_domain>
+  → prompt: "提取所有 IP 地址及其开放端口/服务，标注非 CDN 的 IP"
+# Search: site:leakix.net "<root_domain>"
 ```
 
 ### P2-2：Favicon Hash 计算

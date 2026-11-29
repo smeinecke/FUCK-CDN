@@ -225,6 +225,7 @@ Not just detection - each CDN gets a **dedicated bypass method**:
 - [Shodan](https://shodan.io) (cert / title / favicon / body hash)
 - [FOFA](https://fofa.info) (cert / icon_hash / title / body keywords)
 - [Censys](https://search.censys.io) (cert fingerprint / CN / body hash; legacy v2 + Platform v3)
+- [LeakIX](https://leakix.net) exposed-service index (origin's non-standard ports leak even when 443 is behind CDN; keyless UI search)
 - ASN/netblock pivot (historical IP -> ASN -> cert x ASN queries via [RIPEstat](https://stat.ripe.net)/[ipctl](https://ipctl.io))
 - [ZoomEye](https://www.zoomeye.org) (cert / title)
 - [360 Quake](https://quake.360.net) (cert)
