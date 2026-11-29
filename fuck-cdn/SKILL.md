@@ -946,6 +946,14 @@ nslookup <candidate_ip> 2>&1 | grep -i "name"
 # 免 Key 第二来源 - HackerTarget reversedns（IP 上绑定的域名）：
 curl -sL -m 10 "https://api.hackertarget.com/reversedns/?q=<candidate_ip>"
 # 返回 "<ip> <domain>" 每行一条 - 出现 <root_domain> 或其子域名 = 强证据
+
+# 主动验证：vhost fuzz - 对候选 IP 逐个 Host 头探测目标的已知子域名
+for sub in www api mail direct origin staging; do
+  code=$(curl -s -o /dev/null -m 4 -k -w "%{http_code}" \
+         --resolve $sub.<root_domain>:443:<candidate_ip> https://$sub.<root_domain>)
+  [ "$code" != "000" ] && echo "$sub.<root_domain> @ <candidate_ip> -> $code"
+done
+# 任一子域名在该 IP 上返回内容 = 强绑定证据（vhost 发现）
 ```
 
 ### V-4：多端口/服务验证
