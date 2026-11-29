@@ -197,7 +197,7 @@ Not just detection - each CDN gets a **dedicated bypass method**:
 - IPv6 AAAA record not behind CDN
 - Resolver fallback selection (CN-friendly: 223.5.5.5 / 114.114.114.114 / 1.1.1.1)
 - Multi-location & multi-resolver DNS queries ([check-host.net](https://check-host.net), [whatsmydns.net](https://www.whatsmydns.net), 8 public resolvers)
-- Subdomain enumeration (50+ high-priority subdomains)
+- Subdomain enumeration (50+ high-priority subdomains; optional [subfinder](https://github.com/projectdiscovery/subfinder) passive-source sweep when installed)
 - Explicit wildcard-DNS test before enumeration
 - DNS Zone Transfer (AXFR)
 - DNSSEC NSEC walking (dig +trace / ldns-walk)

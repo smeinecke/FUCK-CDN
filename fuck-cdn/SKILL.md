@@ -343,7 +343,23 @@ if nslookup "$RAND_SUB" $RESOLVER 2>&1 | grep -q "^Name:"; then
   echo "WILDCARD DNS detected - skip enumeration"
 fi
 
-# 这些子域名最可能直接暴露源站 IP
+# 可选增强：装了 subfinder 就先跑被动源枚举（免 Key 源已覆盖 crt.sh /
+# certspotter / anubis / hackertarget 等几十个，远超下方字典）。静态单二进制：
+# github.com/projectdiscovery/subfinder；有各引擎 Key 时再配 provider-config.yaml
+if command -v subfinder >/dev/null 2>&1; then
+  subfinder -d <root_domain> -silent -all -timeout 10 -o /tmp/sf_subs.txt
+  while read full; do
+    result=$(nslookup "$full" $RESOLVER 2>&1)
+    # 判据与下方字典枚举相同
+    if echo "$result" | grep -q "^Name:" && \
+       ! echo "$result" | grep -qi "cdn\|cloudflare\|dnse5\|edgeone\|akamai\|fastly\|cloudfront\|kunlun\|tbcache\|azureedge\|incapd\|sucuri\|hwcdn\|wscloud\|lxdns"; then
+      echo "[POTENTIAL] $full"
+      echo "$result" | tail -5
+    fi
+  done < /tmp/sf_subs.txt
+fi
+
+# 这些子域名最可能直接暴露源站 IP（字典枚举与 subfinder 结果互补，都跑）
 for sub in mail mx smtp pop imap webmail \
            ftp sftp ssh vpn \
            origin direct real backend internal src \
