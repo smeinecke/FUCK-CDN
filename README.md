@@ -144,7 +144,7 @@ Find the real IP of example.com
 | [Shodan](https://shodan.io) | `SHODAN_API_KEY` | Included on signup | Find IPs with the same cert / favicon / title |
 | [FOFA](https://fofa.info) | `FOFA_EMAIL` + `FOFA_API_KEY` | **API requires VIP** - free accounts get 0 API queries | icon_hash, cert, body keyword search |
 | [Censys](https://search.censys.io) | `CENSYS_PAT` (Platform v3) or `CENSYS_API_ID` + `CENSYS_API_SECRET` (legacy, sunsets 2026-09) | **API requires org plan** - free accounts are UI-only | Exact cert fingerprint SHA256 search |
-| [SecurityTrails](https://securitytrails.com) | `SECURITYTRAILS_KEY` | 50 queries/mo free | Historical DNS records, subdomain enumeration |
+| [SecurityTrails](https://securitytrails.com) | `SECURITYTRAILS_KEY` | **No free tier** - signup starts a $500/mo plan | Historical DNS records, subdomain enumeration |
 | [ZoomEye](https://www.zoomeye.org) | `ZOOMEYE_API_KEY` | Included on signup | Cert, title search |
 | [360 Quake](https://quake.360.net) | `QUAKE_API_KEY` | Included on signup | Cert search |
 | [Hunter (Qianxin)](https://hunter.qianxin.com) | `HUNTER_API_KEY` | Included on signup | Cert search |
@@ -155,6 +155,7 @@ Find the real IP of example.com
 > **Free-tier API caveats:**
 > - **FOFA:** key + email are at 个人中心 → 个人资料 (`https://fofa.info/user/api`), but API query quota is **VIP-only** - free accounts return `remain_api_query: 0`. Check yours with `curl "https://fofa.info/api/v1/info/my?key=<key>"`.
 > - **Censys:** the v3 search API requires a paid **organization plan** - free PATs get `403 "This endpoint requires an organization ID"` and can only use the Platform UI. (Legacy v2 ID+SECRET creds from older paid accounts still work until 2026-09.)
+> - **SecurityTrails:** the old "50 free queries/mo" tier is gone - `/app/signup` now enrolls you in the **$500/mo Professional** plan. Skip unless you have an existing paid key.
 >
 > The skill skips a failing engine silently and falls back to the others, so partial keys are fine.
 
