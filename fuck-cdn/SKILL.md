@@ -855,6 +855,13 @@ curl -sI -m 5 -k https://$CANDIDATE | head -10
 echo "=== With Host header ==="
 curl -sI -m 5 -k --resolve <target>:443:$CANDIDATE https://<target> | head -10
 
+# 批量预筛（候选列表来自 VT/OTX/hackertarget 历史数据时先批量过滤）
+# 等效于 CloudSniffer 的 hosts 注入法，但 --resolve 跨平台且不动系统文件
+for ip in $(cat candidates.txt); do
+  code=$(curl -s -o /dev/null -m 4 -k -w "%{http_code}" --resolve <target>:443:$ip https://<target>)
+  echo "$ip -> $code"
+done  # 只对返回 200/3xx 的 IP 做下面的逐项验证
+
 # 响应体比对（成本最低的强证据）
 echo "=== Body diff: CDN vs candidate ==="
 CDN_BODY=$(curl -s -m 10 https://<target> | sha256sum | awk '{print $1}')
