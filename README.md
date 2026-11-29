@@ -152,7 +152,7 @@ Find the real IP of example.com
 | [Hunter (Qianxin)](https://hunter.qianxin.com) | `HUNTER_API_KEY` | Included on signup | Cert search |
 | [VirusTotal](https://www.virustotal.com) | `VIRUSTOTAL_KEY` | 500 queries/day free | Resolution history, subdomain enumeration |
 | [Netlas](https://netlas.io) | `NETLAS_API_KEY` | Free key on signup; whois endpoints work anonymously | Cert/domain search (Spyse successor) |
-| [Criminal IP](https://www.criminalip.io) | `CRIMINALIP_KEY` | Free tier | IP/domain threat search |
+| [Criminal IP](https://www.criminalip.io) | `CRIMINALIP_KEY` | Effectively paid - free membership gets only a handful of credits | IP/domain threat search |
 
 **Works without any keys.** All P0 and P1 methods (historical DNS, cert comparison, subdomain enumeration, HTTP behavior analysis) need no keys and already have a high hit rate. Keys pay off at P2 - space-search engines dramatically improve hit rate against hardened targets.
 
@@ -160,6 +160,7 @@ Find the real IP of example.com
 > - **FOFA:** key + email are at 个人中心 → 个人资料 (`https://fofa.info/user/api`), but API query quota is **VIP-only** - free accounts return `remain_api_query: 0`. Check yours with `curl "https://fofa.info/api/v1/info/my?key=<key>"`.
 > - **Censys:** the v3 search API requires a paid **organization plan** - free PATs get `403 "This endpoint requires an organization ID"` and can only use the Platform UI. (Legacy v2 ID+SECRET creds from older paid accounts still work until 2026-09.)
 > - **SecurityTrails:** the old "50 free queries/mo" tier is gone - `/app/signup` now enrolls you in the **$500/mo Professional** plan. Skip unless you have an existing paid key.
+> - **Criminal IP:** their FAQ mentions a free membership, but it only grants a handful of credits - treat as trial-only, effectively a paid engine.
 >
 > The skill skips a failing engine silently and falls back to the others, so partial keys are fine.
 

@@ -66,7 +66,7 @@ export QUAKE_API_KEY=""
 export HUNTER_API_KEY=""
 export VIRUSTOTAL_KEY=""
 export NETLAS_API_KEY=""        # app.netlas.io 注册免费给 key
-export CRIMINALIP_KEY=""        # criminalip.io 免费层
+export CRIMINALIP_KEY=""        # criminalip.io 免费会员额度极少，实质付费
 ```
 
 检测某个 Key 是否可用：`[ -n "$SHODAN_API_KEY" ]`（Windows PowerShell：`$env:SHODAN_API_KEY`）。
@@ -515,7 +515,7 @@ curl -s "https://app.netlas.io/api/responses/?q=cert.subject.common_name:<root_d
   -H "X-Api-Key: ${NETLAS_API_KEY}"
 ```
 
-#### Criminal IP（需要 CRIMINALIP_KEY，AI 驱动 IP 搜索引擎，免费层）
+#### Criminal IP（需要 CRIMINALIP_KEY，AI 驱动 IP 搜索引擎；免费会员仅个位数 credit，实质付费）
 
 ```bash
 curl -s "https://api.criminalip.io/v1/asset/ip/report?ip=<candidate_ip>" \
