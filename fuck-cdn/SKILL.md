@@ -921,8 +921,10 @@ curl -s -m 5 -k --resolve <target>:443:$CANDIDATE https://<target>/favicon.ico -
 # 与 P2-2 算出的 favicon mmh3 比对
 ```
 
-**源站特征**：直连返回 `Server: nginx/apache/IIS`（非 CDN 标识）
-**CDN 特征**：直连返回 CDN 专属标识（`TencentEdgeOne` / `cloudflare` / `Tengine` 等）
+**源站特征**：直连返回 `Server: nginx/apache/IIS`（非 CDN 标识）；
+`Set-Cookie` 出现应用会话 cookie（`PHPSESSID`/`JSESSIONID`/`laravel_session` 等）
+**CDN 特征**：直连返回 CDN 专属标识（`TencentEdgeOne` / `cloudflare` / `Tengine` 等）；
+`Set-Cookie` 出现厂商 cookie（`__cf_bm`/`__cfduid`/`TS*`/`incap_ses`/`visid_incap`）
 **Body 比对**：`--resolve` 指向候选 IP 后响应体与真实站点一致 = 强佐证（A 级）；返回 CDN 错误页/挑战页 = CDN 节点，排除
 
 ### V-3：IP 归属与域名反查
