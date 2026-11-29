@@ -615,6 +615,16 @@ curl -s "https://api.shodan.io/shodan/host/search?key=${SHODAN_API_KEY}&query=ss
 # FOFA:
 Q=$(echo -n 'cert="<root_domain>" && asn="<asn>"' | base64)
 curl -s "https://fofa.info/api/v1/search/all?email=${FOFA_EMAIL}&key=${FOFA_API_KEY}&qbase64=${Q}&size=100"
+
+# 4. 网段较小时直接 Host 头扫全段（不依赖搜索引擎；量大注意授权与限速）
+#    例：/24 ≈ 256 IP，对每 IP 发 SNI=<target> 的 HTTPS 请求看是否返回目标内容
+for ip in $(seq 1 254); do
+  code=$(curl -s -o /dev/null -m 3 -k -w "%{http_code}" \
+         --resolve <target>:443:<cidr_prefix>.$ip https://<target>)
+  [ "$code" = "200" ] && echo "HIT: <cidr_prefix>.$ip"
+done
+# 或直接用现成工具：origindive（github.com/jhaxce/origindive，Go 实现，
+# 内置 108+ CDN/WAF 段过滤 + 按 body hash 去重找 unique 响应）
 ```
 
 ---
