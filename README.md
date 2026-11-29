@@ -142,7 +142,7 @@ Find the real IP of example.com
 | Platform | Key format | Free tier | Purpose |
 |---|---|---|---|
 | [Shodan](https://shodan.io) | `SHODAN_API_KEY` | Included on signup | Find IPs with the same cert / favicon / title |
-| [FOFA](https://fofa.info) | `FOFA_EMAIL` + `FOFA_API_KEY` | Included on signup | icon_hash, cert, body keyword search |
+| [FOFA](https://fofa.info) | `FOFA_EMAIL` + `FOFA_API_KEY` | **API requires VIP** - free accounts get 0 API queries | icon_hash, cert, body keyword search |
 | [Censys](https://search.censys.io) | `CENSYS_PAT` (Platform v3) or `CENSYS_API_ID` + `CENSYS_API_SECRET` (legacy, sunsets 2026-09) | Included on signup | Exact cert fingerprint SHA256 search |
 | [SecurityTrails](https://securitytrails.com) | `SECURITYTRAILS_KEY` | 50 queries/mo free | Historical DNS records, subdomain enumeration |
 | [ZoomEye](https://www.zoomeye.org) | `ZOOMEYE_API_KEY` | Included on signup | Cert, title search |
@@ -151,6 +151,8 @@ Find the real IP of example.com
 | [VirusTotal](https://www.virustotal.com) | `VIRUSTOTAL_KEY` | 500 queries/day free | Resolution history, subdomain enumeration |
 
 **Works without any keys.** All P0 and P1 methods (historical DNS, cert comparison, subdomain enumeration, HTTP behavior analysis) need no keys and already have a high hit rate. Keys pay off at P2 - space-search engines dramatically improve hit rate against hardened targets.
+
+> **FOFA caveat:** key + email are found at 个人中心 → 个人资料 (`https://fofa.info/user/api`), but API query quota is **VIP-only** - free accounts return `remain_api_query: 0`. Check yours with `curl "https://fofa.info/api/v1/info/my?key=<key>"` before relying on it; the skill skips FOFA silently if it errors, falling back to the other engines.
 
 ---
 
