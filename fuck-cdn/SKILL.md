@@ -868,7 +868,19 @@ CDN_BODY=$(curl -s -m 10 https://<target> | sha256sum | awk '{print $1}')
 CAND_BODY=$(curl -s -m 10 -k --resolve <target>:443:$CANDIDATE https://<target> | sha256sum | awk '{print $1}')
 echo "CDN body hash:       $CDN_BODY"
 echo "Candidate body hash: $CAND_BODY"
-# 哈希相同 → 同一后端（强证据）；不同也别急着排除 - 动态页面可对比 title/favicon
+# 哈希相同 → 同一后端（强证据）
+
+# 哈希不同（动态页面常态）→ 算相似度而非弃证（difflib ratio）
+curl -s -m 10 https://<target> -o /tmp/cdn.html
+curl -s -m 10 -k --resolve <target>:443:$CANDIDATE https://<target> -o /tmp/cand.html
+python3 -c "
+import difflib
+a=open('/tmp/cdn.html',errors='ignore').read()
+b=open('/tmp/cand.html',errors='ignore').read()
+print('similarity: %.1f%%' % (difflib.SequenceMatcher(None,a,b).quick_ratio()*100))
+# ratio() 更准但大页面慢；quick_ratio 足够判同源
+"
+# >85% = 同源（A 级）；<40% = 不同后端，排除。也可对比 <title>/favicon：
 curl -s -m 5 -k --resolve <target>:443:$CANDIDATE https://<target>/favicon.ico -o /tmp/cand_fav.ico
 # 与 P2-2 算出的 favicon mmh3 比对
 ```
