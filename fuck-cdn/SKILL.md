@@ -885,6 +885,10 @@ nslookup <candidate_ip> 2>&1 | grep -i "name"
 # Fetch: https://ipchaxun.com/<candidate_ip>/
   → 确认归属地、运营商
   → 确认是否有目标域名的绑定记录
+
+# 免 Key 第二来源 - HackerTarget reversedns（IP 上绑定的域名）：
+curl -sL -m 10 "https://api.hackertarget.com/reversedns/?q=<candidate_ip>"
+# 返回 "<ip> <domain>" 每行一条 - 出现 <root_domain> 或其子域名 = 强证据
 ```
 
 ### V-4：多端口/服务验证

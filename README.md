@@ -265,7 +265,7 @@ Not just detection - each CDN gets a **dedicated bypass method**:
 - WHOIS lookup
 - [ICP filing](https://beian.miit.gov.cn) lookup
 - IP geolocation / ISP lookup ([ipinfo.io](https://ipinfo.io), [ipchaxun](https://ipchaxun.com))
-- IP reverse domain-binding history
+- IP reverse domain-binding history (ipchaxun, [HackerTarget reversedns](https://api.hackertarget.com))
 - CDN ASN exclusion + Cloudflare official [IP-range check](https://www.cloudflare.com/ips-v4)
 - PTR record analysis (vendor-named = CDN edge)
 
