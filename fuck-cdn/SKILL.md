@@ -908,6 +908,8 @@ for ip in $(cat candidates.txt); do
   code=$(curl -s -o /dev/null -m 4 -k -w "%{http_code}" --resolve <target>:443:$ip https://<target>)
   echo "$ip -> $code"
 done  # 只对返回 200/3xx 的 IP 做下面的逐项验证
+# 注意：200 不等于命中 - 同段邻居 vhost 常返回停放页（"Coming Soon"等
+# 极小/通用 body）。逐项验证阶段的 body-diff/title 比对负责剔除
 
 # 响应体比对（成本最低的强证据）
 # 前置：先确认 CDN 参考页不是挑战页 - <title> 含 "Just a moment"/
@@ -973,6 +975,11 @@ for sub in www api mail direct origin staging; do
 done
 # 任一子域名在该 IP 上返回内容 = 强绑定证据（vhost 发现）
 ```
+
+辅助弱信号（仅供参考，不单独定级）：
+
+- **RTT 时序**：从同一网络测 CDN 边缘与候选 IP 的 TLS 握手 RTT - 源站
+  通常距用户更远/RTT 更高；同机房邻居则 RTT 接近。可作旁证（OriginReaper 技巧）。
 
 ### V-4：多端口/服务验证
 
