@@ -67,6 +67,7 @@ export HUNTER_API_KEY=""
 export VIRUSTOTAL_KEY=""
 export NETLAS_API_KEY=""        # app.netlas.io 注册免费给 key
 export CRIMINALIP_KEY=""        # criminalip.io 免费会员额度极少，实质付费
+export CTLOGS_API_KEY=""        # ctlogs.dev 可选；匿名也可用，Key 提升配额/分页
 ```
 
 检测某个 Key 是否可用：`[ -n "$SHODAN_API_KEY" ]`（Windows PowerShell：`$env:SHODAN_API_KEY`）。
@@ -301,37 +302,93 @@ echo | openssl s_client -connect <target>:443 -servername <target> 2>/dev/null |
 
 ### P1-2：证书透明度日志
 
+优先使用 [ctlogs.dev](https://ctlogs.dev/)：它聚合全部公开 CT 日志，匿名查询免费
+（约 200 次/天），可选 `CTLOGS_API_KEY` 提升配额；失败再回退 crt.sh → certspotter。
+
 ```bash
-# crt.sh 显式 % 通配子域名；超时/失败时改用 certspotter API
-# 必须加 -f：不带 -f 的 curl 收到 502/403 页面也返回 exit 0，fallback 永远不触发
-curl -sf -m 15 "https://crt.sh/?q=%25.<root_domain>&output=json" \
-  -o /tmp/ct.json 2>/dev/null || \
-curl -sf -m 15 "https://api.certspotter.com/v1/issuances?domain=<root_domain>&include_subdomains=true&expand=dns_names" \
-  -o /tmp/ct.json 2>/dev/null
-cat /tmp/ct.json 2>/dev/null | \
-  python3 -c "
-import sys,json
-try:
-    data=json.load(sys.stdin)
-    seen=set()
-    for e in data:
-        # crt.sh 用 name_value（换行分隔），certspotter 用 dns_names（数组）
-        names=e.get('name_value','').split('\n') if 'name_value' in e else e.get('dns_names',[])
-        for name in names:
-            name=name.strip().lower().lstrip('*.')
-            if name and name not in seen:
-                seen.add(name)
-                print(name)
-except: pass
-" 2>/dev/null
+# ctlogs.dev（主源）：/v1/hosts 返回去重后的主机名；/v1/subdomains 返回证书行（含 issuer/serial）
+CTLOGS_HEADERS=()
+[ -n "$CTLOGS_API_KEY" ] && CTLOGS_HEADERS=(-H "Authorization: Bearer $CTLOGS_API_KEY")
+
+rm -f /tmp/ct_hosts.json /tmp/ct_hosts_history.json /tmp/ct_subdomains.json /tmp/ct.json /tmp/ct_issuer_hints.txt
+ctlogs_ok=0
+curl -sf -m 15 "${CTLOGS_HEADERS[@]}" \
+  "https://api.ctlogs.dev/v1/hosts/<root_domain>" \
+  -o /tmp/ct_hosts.json 2>/dev/null && ctlogs_ok=1
+curl -sf -m 15 "${CTLOGS_HEADERS[@]}" \
+  "https://api.ctlogs.dev/v1/subdomains/<root_domain>" \
+  -o /tmp/ct_subdomains.json 2>/dev/null && ctlogs_ok=1
+# 可选深度历史（Pro Lite/Pro Key 才可用；免费 Key/匿名会 403，静默跳过）
+[ -n "$CTLOGS_API_KEY" ] && \
+  curl -sf -m 15 "${CTLOGS_HEADERS[@]}" \
+    "https://api.ctlogs.dev/v1/hosts-history/<root_domain>" \
+    -o /tmp/ct_hosts_history.json 2>/dev/null
+
+# ctlogs.dev 不可用时回退 crt.sh / certspotter
+if [ "$ctlogs_ok" -eq 0 ]; then
+  curl -sf -m 15 "https://crt.sh/?q=%25.<root_domain>&output=json" \
+    -o /tmp/ct.json 2>/dev/null || \
+  curl -sf -m 15 "https://api.certspotter.com/v1/issuances?domain=<root_domain>&include_subdomains=true&expand=dns_names" \
+    -o /tmp/ct.json 2>/dev/null
+fi
+
+python3 - <<'PY' 2>/dev/null
+import json
+seen, issuer_hints = set(), []
+
+def add_name(name):
+    name = (name or '').strip().lower().lstrip('*.')
+    if name:
+        seen.add(name)
+
+def load(path):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except Exception:
+        return None
+
+for path in ('/tmp/ct_hosts.json', '/tmp/ct_hosts_history.json', '/tmp/ct_subdomains.json', '/tmp/ct.json'):
+    data = load(path)
+    if isinstance(data, dict):
+        # ctlogs.dev /v1/hosts: {"hosts":[{"host":"a.example.com",...}]}
+        for e in data.get('hosts', []):
+            add_name(e.get('host'))
+        # ctlogs.dev /v1/subdomains: {"rows":[{"match":"...","matches":[...],"issuer":"...","serial_hex":"..."}]}
+        for e in data.get('rows', []):
+            add_name(e.get('match'))
+            for name in e.get('matches', []):
+                add_name(name)
+            issuer = e.get('issuer', '')
+            if issuer:
+                issuer_hints.append(f"{e.get('match', '')}: {issuer} serial={e.get('serial_hex', '')}")
+    elif isinstance(data, list):
+        # crt.sh / certspotter fallback
+        for e in data:
+            names = e.get('name_value', '').split('\n') if 'name_value' in e else e.get('dns_names', [])
+            for name in names:
+                add_name(name)
+            issuer = e.get('issuer_name') or e.get('issuer') or ''
+            serial = e.get('serial_number') or e.get('serial_hex') or ''
+            if issuer:
+                issuer_hints.append(f"{e.get('common_name', '')}: {issuer} serial={serial}")
+
+for name in sorted(seen):
+    print(name)
+if issuer_hints:
+    with open('/tmp/ct_issuer_hints.txt', 'w') as f:
+        f.write('# CT issuer hints\n')
+        f.write('\n'.join(issuer_hints[:80]) + '\n')
+PY
+# issuer/serial 线索另存 /tmp/ct_issuer_hints.txt，配合下方 SAN 挖掘人工判读
 ```
 
-从 CT 日志发现的子域名，逐个做 DNS 查询，找非 CDN 的。
+从 CT 日志发现的子域名，逐个做 DNS 查询，找非 CDN 的。大域名若响应 `has_next=true`，用 `?after=<next_cursor>` 继续翻页；匿名最多 10 页，Key 可翻得更深，但命中高价值子域后即停。
 
 **SAN 挖掘**：除了主机名列表，还要检查证书的 SAN 字段和签发者：
 
 - 源站自签发的证书（Let's Encrypt 等）SAN 常直接包含 `origin.`、`direct.`、`backend.`、`real.` 这类直连主机名 - 而 CDN 签发的证书一般只含 `*.domain` 通配
-- 签发者特征：`Cloudflare Origin Certificate` / `Cloudflare Inc ECC CA-3` = CF Origin CA 证书，只会部署在源站上 - 在 crt.sh 搜到这个签发者 + 域名，说明存在源站侧证书
+- 签发者特征：`Cloudflare Origin Certificate` / `Cloudflare Inc ECC CA-3` = CF Origin CA 证书，只会部署在源站上 - 在 ctlogs.dev/crt.sh 搜到这个签发者 + 域名，说明存在源站侧证书
 - 反之 `Google Trust Services`（CF）、`Let's Encrypt` 经 CDN 代签的证书在边缘也持有，不能区分
 
 ### P1-3：高优先级子域名枚举

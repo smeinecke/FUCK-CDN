@@ -165,8 +165,9 @@ curl -sI "https://<target>/.well-known/acme-challenge/test"
 
 # 3. 新增子域名监控
 #    新上线的子域名可能还未接入 CDN
-# Fetch: https://crt.sh/?q=%25.<root_domain>&output=json
-# 筛选最近 7 天签发的证书中出现的新子域名
+# Fetch: https://api.ctlogs.dev/v1/hosts/<root_domain>
+#    （ctlogs.dev 主源；不可用时回退 https://crt.sh/?q=%25.<root_domain>&output=json）
+# 筛选 first_seen / last_seen 最近 7 天内出现的新子域名
 # 逐一 nslookup 检查是否直连
 ```
 

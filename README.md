@@ -124,6 +124,7 @@ export HUNTER_API_KEY="your key"
 export VIRUSTOTAL_KEY="your key"
 export NETLAS_API_KEY="your key"      # optional; some whois endpoints work anonymously
 export CRIMINALIP_KEY="your key"      # optional, free tier
+export CTLOGS_API_KEY="your key"        # optional; ctlogs.dev works anonymously
 ```
 
 (Persist them in your `~/.bashrc` / `~/.zshrc` / PowerShell profile if you want them always available.)
@@ -153,6 +154,7 @@ Find the real IP of example.com
 | [VirusTotal](https://www.virustotal.com) | `VIRUSTOTAL_KEY` | 500 queries/day free | Resolution history, subdomain enumeration |
 | [Netlas](https://netlas.io) | `NETLAS_API_KEY` | Free key on signup; whois endpoints work anonymously | Cert/domain search (Spyse successor) |
 | [Criminal IP](https://www.criminalip.io) | `CRIMINALIP_KEY` | Effectively paid - free membership gets only a handful of credits | IP/domain threat search |
+| [ctlogs.dev](https://ctlogs.dev) | `CTLOGS_API_KEY` | Anonymous free quota; free key available | CT-log hostnames, cert issuer/serial metadata |
 
 **Works without any keys.** All P0 and P1 methods (historical DNS, cert comparison, subdomain enumeration, HTTP behavior analysis) need no keys and already have a high hit rate. Keys pay off at P2 - space-search engines dramatically improve hit rate against hardened targets.
 
@@ -219,7 +221,7 @@ Not just detection - each CDN gets a **dedicated bypass method**:
 - [Web Archive](https://web.archive.org) historical snapshots
 
 ### SSL certificate series
-- Certificate Transparency logs ([crt.sh](https://crt.sh) with [certspotter](https://sslmate.com/certspotter) fallback)
+- Certificate Transparency logs ([ctlogs.dev](https://ctlogs.dev) primary, [crt.sh](https://crt.sh) with [certspotter](https://sslmate.com/certspotter) fallback)
 - Cert serial number exact comparison (decisive verification)
 - Cert SHA256 fingerprint search
 - SNI vs default cert difference analysis
